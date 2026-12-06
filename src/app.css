@@ -1,0 +1,78 @@
+:root {
+	--ink: #000;
+	--ink-64: rgb(0 0 0 / 64%);
+	--ink-56: rgb(0 0 0 / 56%);
+	--ink-44: rgb(0 0 0 / 44%);
+	--line: rgb(0 0 0 / 10%);
+	--line-strong: rgb(0 0 0 / 18%);
+	--wash: rgb(0 0 0 / 4%);
+	--hover: rgb(0 0 0 / 5%);
+	--press: rgb(0 0 0 / 9%);
+	--danger: #8f1d16;
+	--radius: 8px;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: #fff;
+	color: var(--ink);
+	font-family: Inter, 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+	font-size: 16px;
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+
+input,
+select,
+textarea,
+button {
+	font: inherit;
+	color: inherit;
+}
+
+button {
+	cursor: pointer;
+}
+
+:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 2px;
+}
+
+::selection {
+	background: rgb(0 0 0 / 12%);
+}
+
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
+}
+
+@media print {
+	body {
+		background: #fff;
+	}
+}
