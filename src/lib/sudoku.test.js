@@ -41,6 +41,22 @@ test('makeSudoku devuelve un puzle de 81 casillas con su solución', () => {
 	);
 });
 
+test('makeSudoku principiante tiene más pistas que el fácil', () => {
+	const sudoku = makeSudoku('beginner');
+	const clues = [...sudoku.puzzle].filter((value) => value !== '-').length;
+
+	assert.equal(sudoku.difficulty, 'beginner');
+	assert.equal(sudoku.puzzle.length, 81);
+	assert.equal(clues, 45);
+	assert.ok(isValidSolution(sudoku.solution));
+	assert.ok(
+		[...sudoku.puzzle].every(
+			(value, index) => value === '-' || value === sudoku.solution[index]
+		)
+	);
+	assert.ok(clues > [...makeSudoku('easy').puzzle].filter((value) => value !== '-').length);
+});
+
 test('sudokuCells respeta las pistas y rellena la solución', () => {
 	const { puzzle, solution } = makeSudoku('easy');
 	const givens = sudokuCells(puzzle, solution);
