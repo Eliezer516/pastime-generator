@@ -54,11 +54,9 @@
 		container-type: inline-size;
 		display: block;
 		width: 100%;
-		max-width: var(--sheet-width, 520px);
-		padding: 6%;
-		background: #fff;
-		border: 1px solid var(--line);
-		border-radius: 2px;
+		padding: 0;
+		background: none;
+		border: 0;
 		font-size: 15px;
 	}
 	.sheet > * + * {

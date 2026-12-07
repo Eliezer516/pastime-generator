@@ -260,7 +260,7 @@
 	<title>Sopas de letras, crucigramas, sudokus y kakuros — generador para imprimir</title>
 	<meta
 		name="description"
-		content="Genera sopas de letras, crucigramas, sudokus y kakuros con tus propias palabras o con IA. Elige A3, A4, A5, A6, Carta, Media carta, 1/4 de carta o Legal e imprime con o sin soluciones."
+		content="Genera sopas de letras, crucigramas, sudokus y kakuros con tus propias palabras o con IA. Elige A3, A4, A5, A6, Carta, Media carta, 1/4 de carta vertical o Legal e imprime con o sin soluciones."
 	/>
 </svelte:head>
 

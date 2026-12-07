@@ -1,6 +1,6 @@
 # Sopas de letras, crucigramas, sudokus y kakuros
 
-Generador de sopas de letras, crucigramas, sudokus y kakuros para imprimir. Para las sopas y los crucigramas, escribe tus propias palabras o pídelas a una IA; para los sudokus, elige la dificultad; para los kakuros, el tamaño. Elige el papel (A3, A4, A5, A6, Carta, Media carta, 1/4 de carta o Legal) e imprime el puzle con o sin su hoja de soluciones.
+Generador de sopas de letras, crucigramas, sudokus y kakuros para imprimir. Para las sopas y los crucigramas, escribe tus propias palabras o pídelas a una IA; para los sudokus, elige la dificultad; para los kakuros, el tamaño. Elige el papel (A3, A4, A5, A6, Carta, Media carta, 1/4 de carta vertical o Legal) e imprime el puzle con o sin su hoja de soluciones.
 
 ## Desarrollo
 

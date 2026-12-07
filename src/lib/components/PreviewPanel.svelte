@@ -68,7 +68,10 @@
 
 	<div class="preview">
 		{#if pages.length}
-			<div class="sheets" style="--sheet-width: {sheetWidth}px">
+			<div
+				class="sheets"
+				style="--sheet-width: {sheetWidth}px; --paper-ratio: {paper.w} / {paper.h}"
+			>
 				{#each pages as page, pageIndex (pageIndex)}
 					<div class="sheet-page">
 						<div
@@ -161,21 +164,29 @@
 		gap: 24px;
 	}
 	.sheet-page {
-		width: 100%;
+		display: flex;
+		width: min(100%, var(--sheet-width, 520px));
+		margin-inline: auto;
+		aspect-ratio: var(--paper-ratio, 210 / 297);
+		padding: 4.5%;
+		background: #fff;
+		border: 1px solid var(--line);
+		border-radius: 2px;
 	}
 	.page-grid {
 		display: grid;
 		grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
 		grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr));
-		gap: 16px;
+		gap: 3%;
 		width: 100%;
-		max-width: calc(var(--sheet-width, 520px) * var(--cols, 1) + 16px * (var(--cols, 1) - 1));
-		margin-inline: auto;
+		height: 100%;
 	}
 	.sheet-cell {
 		display: flex;
+		align-items: center;
 		justify-content: center;
 		min-width: 0;
+		min-height: 0;
 	}
 	.empty {
 		margin: 0;
@@ -210,8 +221,17 @@
 		.sheets {
 			gap: 0;
 		}
+		.sheet-page {
+			display: block;
+			width: 100%;
+			aspect-ratio: auto;
+			padding: 0;
+			background: none;
+			border: 0;
+			border-radius: 0;
+		}
 		.page-grid {
-			max-width: none;
+			height: auto;
 			min-height: calc(var(--page-h, 297mm) - 2 * var(--page-margin, 10mm));
 			gap: 3mm;
 			align-content: center;
