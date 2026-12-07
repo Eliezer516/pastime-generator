@@ -4,6 +4,7 @@
 	import { PAPERS } from '#lib/paper.js';
 	import { PRESETS, generateWords } from '#lib/ai.js';
 	import { makeCrossword } from '#lib/crossword.js';
+	import { makeSudoku, SUDOKU_LEVELS } from '#lib/sudoku.js';
 	import { autoSize, cleanWords, makePuzzle, splitWords, MAX_WORDS, WORDS_PER_SHEET } from '#lib/wordsearch.js';
 
 	const DEFAULT_WORDS = [
@@ -29,6 +30,7 @@
 	let autoGrid = $state(true);
 	let manualSize = $state(15);
 	let difficulty = $state('normal');
+	let sudokuLevel = $state('easy');
 	let puzzleCount = $state(1);
 	let withAnswers = $state(false);
 	let withHint = $state(false);
@@ -48,9 +50,24 @@
 
 	const words = $derived(cleanWords(wordsText));
 	const paper = $derived(Object.hasOwn(PAPERS, paperId) ? PAPERS[paperId] : PAPERS.a4);
-	const puzzleNoun = $derived(mode === 'crucigrama' ? 'crucigrama' : 'sopa');
-	const puzzleNounPlural = $derived(mode === 'crucigrama' ? 'crucigramas' : 'sopas');
+	const puzzleNoun = $derived(
+		mode === 'sudoku' ? 'sudoku' : mode === 'crucigrama' ? 'crucigrama' : 'sopa'
+	);
+	const puzzleNounPlural = $derived(
+		mode === 'sudoku' ? 'sudokus' : mode === 'crucigrama' ? 'crucigramas' : 'sopas'
+	);
+	const sheetName = $derived(
+		mode === 'sudoku' ? 'Sudoku' : mode === 'crucigrama' ? 'Crucigrama' : 'Sopa'
+	);
 	const puzzleTotal = $derived(Math.min(12, Math.max(1, Math.round(Number(puzzleCount) || 1))));
+	const sudokuLevelLabel = $derived(
+		SUDOKU_LEVELS.find((level) => level.id === sudokuLevel)?.label ?? 'Fácil'
+	);
+	const sudokuPuzzles = $derived(
+		mode === 'sudoku' && ready
+			? generateSudokus(puzzleTotal, sudokuLevel, seed)
+			: []
+	);
 	const usableWords = $derived(words.slice(0, puzzleTotal * WORDS_PER_SHEET));
 	const skippedWords = $derived(words.slice(puzzleTotal * WORDS_PER_SHEET));
 	const buckets = $derived(splitWords(usableWords, puzzleTotal));
@@ -59,7 +76,7 @@
 	);
 	const effectiveSize = $derived(autoGrid ? autoGridSize : manualSize);
 	const puzzles = $derived(
-		words.length >= puzzleTotal
+		mode !== 'sudoku' && words.length >= puzzleTotal
 			? buckets.map((bucket, index) =>
 					mode === 'crucigrama'
 						? makeCrossword(bucket, { size: autoSize(bucket), seed: seed + index * 7919 })
@@ -67,6 +84,7 @@
 				)
 			: null
 	);
+	const sheetPuzzles = $derived(mode === 'sudoku' ? sudokuPuzzles : puzzles);
 	const perSheetWords = $derived.by(() => {
 		if (!puzzles) return '';
 		const counts = puzzles.map((puzzle) => puzzle.placed.length);
@@ -77,15 +95,39 @@
 			? `${plural(min, 'palabra', 'palabras')} por ${puzzleNoun}`
 			: `${min}–${max} palabras por ${puzzleNoun}`;
 	});
-	const printable = $derived(puzzles?.some((puzzle) => puzzle.placed.length) ?? false);
+	const printable = $derived(
+		mode === 'sudoku'
+			? sudokuPuzzles.length > 0
+			: (puzzles?.some((puzzle) => puzzle.placed.length) ?? false)
+	);
 	const unplacedWords = $derived(
 		puzzles ? [...new Set(puzzles.flatMap((puzzle) => puzzle.unplaced))] : []
 	);
-	const sheetWidth = $derived(Math.round(Math.min(620, Math.max(300, paper.w * 2.4))));
-	const gridMax = $derived(
-		paper.w >= 250 ? 200 : paper.w <= 110 ? 66 : paper.w <= 150 ? 110 : 160
-	);
+	const sheetWidth = $derived(Math.round(Math.min(680, Math.max(320, paper.w * 3.2))));
 	const compactPaper = $derived(paper.w <= 110);
+	const pageMargin = $derived(compactPaper ? 8 : 10);
+	const innerWidth = $derived(paper.w - pageMargin * 2);
+	const innerHeight = $derived(paper.h - pageMargin * 2);
+	function wordReserve(count) {
+		const rows = Math.ceil(count / 3);
+		return rows * (compactPaper ? 5.2 : 6.4) + (compactPaper ? 20 : 26) + 6;
+	}
+	const gridMax = $derived.by(() => {
+		if (mode === 'sudoku') {
+			return Math.round(Math.min(innerWidth, innerHeight - (compactPaper ? 16 : 22)) * 10) / 10;
+		}
+		if (!puzzles?.length) {
+			return Math.round(Math.min(innerWidth, innerHeight - wordReserve(0)) * 10) / 10;
+		}
+		const limit = Math.min(
+			...puzzles.map((puzzle) => {
+				const available = innerHeight - wordReserve(puzzle.placed.length);
+				const aspect = mode === 'crucigrama' ? puzzle.width / puzzle.height : 1;
+				return Math.min(innerWidth, available * aspect);
+			})
+		);
+		return Math.round(Math.max(40, limit) * 10) / 10;
+	});
 	const crowdedPaper = $derived(
 		compactPaper && puzzles ? puzzles.some((puzzle) => puzzle.placed.length > 24) : false
 	);
@@ -99,7 +141,7 @@
 			if (saved && typeof saved === 'object') {
 				if (typeof saved.title === 'string') title = saved.title;
 				if (typeof saved.wordsText === 'string') wordsText = saved.wordsText;
-				if (saved.mode === 'sopa' || saved.mode === 'crucigrama') mode = saved.mode;
+				if (['sopa', 'crucigrama', 'sudoku'].includes(saved.mode)) mode = saved.mode;
 				if (typeof saved.paperId === 'string' && Object.hasOwn(PAPERS, saved.paperId)) {
 					paperId = saved.paperId;
 				}
@@ -109,6 +151,9 @@
 				}
 				if (['facil', 'normal', 'dificil'].includes(saved.difficulty)) {
 					difficulty = saved.difficulty;
+				}
+				if (SUDOKU_LEVELS.some((level) => level.id === saved.sudokuLevel)) {
+					sudokuLevel = saved.sudokuLevel;
 				}
 				if (Number.isFinite(saved.puzzleCount)) {
 					puzzleCount = Math.min(12, Math.max(1, Math.round(saved.puzzleCount)));
@@ -130,7 +175,7 @@
 
 	$effect(() => {
 		const style = document.createElement('style');
-		style.textContent = `@page { size: ${paper.w}mm ${paper.h}mm; margin: 10mm; }`;
+		style.textContent = `:root { --page-w: ${paper.w}mm; --page-h: ${paper.h}mm; --page-margin: ${pageMargin}mm; } @page { size: ${paper.w}mm ${paper.h}mm; margin: ${pageMargin}mm; }`;
 		document.head.append(style);
 		return () => style.remove();
 	});
@@ -148,6 +193,7 @@
 					autoGrid,
 					manualSize,
 					difficulty,
+					sudokuLevel,
 					puzzleCount,
 					withAnswers,
 					withHint,
@@ -165,18 +211,27 @@
 	});
 
 	function mm(value) {
-		return Number.isInteger(value) ? value : value.toFixed(1);
+		return Number.isInteger(value) ? value : Number(value.toFixed(1));
 	}
 
 	function plural(count, singular, plural) {
 		return `${count} ${count === 1 ? singular : plural}`;
 	}
 
+	function generateSudokus(total, level, _seed) {
+		// Leer la semilla aquí hace que «Otra combinación» genere sudokus nuevos.
+		return Array.from({ length: total }, () => makeSudoku(level));
+	}
+
+	function defaultTitle(value) {
+		return value === 'sudoku' ? 'Sudoku' : value === 'crucigrama' ? 'Crucigrama' : 'Sopa de letras';
+	}
+
 	function changeMode(next) {
 		if (next === mode) return;
-		const previousDefault = mode === 'crucigrama' ? 'Crucigrama' : 'Sopa de letras';
+		const previousDefault = defaultTitle(mode);
 		mode = next;
-		if (title === previousDefault) title = next === 'crucigrama' ? 'Crucigrama' : 'Sopa de letras';
+		if (title === previousDefault) title = defaultTitle(next);
 	}
 
 	function toggleAuto(event) {
@@ -228,18 +283,18 @@
 </script>
 
 <svelte:head>
-	<title>Sopas de letras y crucigramas — generador para imprimir</title>
+	<title>Sopas de letras, crucigramas y sudokus — generador para imprimir</title>
 	<meta
 		name="description"
-		content="Genera sopas de letras y crucigramas con tus propias palabras o con IA. Elige A3, A4, A5, A6, Carta o Legal e imprime con o sin soluciones."
+		content="Genera sopas de letras, crucigramas y sudokus con tus propias palabras o con IA. Elige A3, A4, A5, A6, Carta, Media carta, 1/4 de carta o Legal e imprime con o sin soluciones."
 	/>
 </svelte:head>
 
 <div class="app">
 	<header class="app-header">
 		<div>
-			<h1>Sopas de letras y crucigramas</h1>
-			<p class="tagline">Tus palabras, tu hoja, lista para imprimir</p>
+			<h1>Sopas de letras, crucigramas y sudokus</h1>
+			<p class="tagline">Puzles listos para imprimir</p>
 		</div>
 		<button class="btn primary" onclick={printPuzzle} disabled={!printable}>Imprimir</button>
 	</header>
@@ -254,9 +309,12 @@
 					<select id="mode" value={mode} onchange={(event) => changeMode(event.currentTarget.value)}>
 						<option value="sopa">Sopa de letras</option>
 						<option value="crucigrama">Crucigrama</option>
+						<option value="sudoku">Sudoku</option>
 					</select>
 					{#if mode === 'crucigrama'}
 						<p class="hint">Solo palabras cruzadas, sin preguntas.</p>
+					{:else if mode === 'sudoku'}
+						<p class="hint">Cuadrícula de 9 × 9 con solución.</p>
 					{/if}
 				</div>
 
@@ -281,6 +339,15 @@
 								<option value="facil">Fácil</option>
 								<option value="normal">Normal</option>
 								<option value="dificil">Difícil</option>
+							</select>
+						</div>
+					{:else if mode === 'sudoku'}
+						<div class="field">
+							<label for="sudoku-level">Dificultad</label>
+							<select id="sudoku-level" bind:value={sudokuLevel}>
+								{#each SUDOKU_LEVELS as level}
+									<option value={level.id}>{level.label}</option>
+								{/each}
 							</select>
 						</div>
 					{/if}
@@ -321,7 +388,7 @@
 							Ajustar automáticamente
 						</label>
 					</div>
-				{:else}
+				{:else if mode === 'crucigrama'}
 					<p class="hint">La cuadrícula se ajusta sola a las palabras de cada crucigrama.</p>
 				{/if}
 
@@ -336,8 +403,12 @@
 						onchange={() => (puzzleCount = puzzleTotal)}
 					/>
 					<p class="hint">
-						Las palabras se reparten entre {mode === 'crucigrama' ? 'los crucigramas' : 'las sopas'},
-						sin repetir.
+						{#if mode === 'sudoku'}
+							Cada sudoku se genera al momento y es distinto.
+						{:else}
+							Las palabras se reparten entre {mode === 'crucigrama' ? 'los crucigramas' : 'las sopas'},
+							sin repetir.
+						{/if}
 					</p>
 				</div>
 
@@ -354,121 +425,123 @@
 				</label>
 			</section>
 
-			<section class="group">
-				<div class="group-head">
-					<h2 id="words-title">Palabras</h2>
-					<span class="meta">{plural(words.length, 'palabra', 'palabras')}</span>
-				</div>
-				<textarea
-					id="words"
-					bind:value={wordsText}
-					rows="12"
-					aria-labelledby="words-title"
-					aria-describedby="words-hint"
-					spellcheck="false"
-				></textarea>
-				<p class="hint" id="words-hint">
-					Una por línea o separadas por comas. De 2 a 20 letras; sin tildes ni espacios.
-					Se reparten entre {mode === 'crucigrama' ? 'los crucigramas' : 'las sopas'}.
-				</p>
-				{#if words.length && words.length < puzzleTotal}
-					<p class="notice" role="status">
-						Con {plural(puzzleTotal, puzzleNoun, puzzleNounPlural)} necesitas al menos {puzzleTotal}
-						palabras. Añade más o reduce la cantidad.
+			{#if mode !== 'sudoku'}
+				<section class="group">
+					<div class="group-head">
+						<h2 id="words-title">Palabras</h2>
+						<span class="meta">{plural(words.length, 'palabra', 'palabras')}</span>
+					</div>
+					<textarea
+						id="words"
+						bind:value={wordsText}
+						rows="12"
+						aria-labelledby="words-title"
+						aria-describedby="words-hint"
+						spellcheck="false"
+					></textarea>
+					<p class="hint" id="words-hint">
+						Una por línea o separadas por comas. De 2 a 20 letras; sin tildes ni espacios.
+						Se reparten entre {mode === 'crucigrama' ? 'los crucigramas' : 'las sopas'}.
 					</p>
-				{/if}
-				{#if skippedWords.length}
-					<p class="notice" role="status">
-						Cada {puzzleNoun} admite {WORDS_PER_SHEET} palabras. Se usarán {usableWords.length} de {words.length}.
-					</p>
-				{/if}
-				{#if unplacedWords.length}
-					<p class="notice" role="status">
-						No se pudieron cruzar: {unplacedWords.join(', ')}.
-						{mode === 'sopa' ? 'Aumenta la cuadrícula o acorta las palabras.' : 'Acorta las palabras o reduce la cantidad.'}
-					</p>
-				{/if}
-				{#if crowdedPaper}
-					<p class="notice" role="status">
-						En A6 caben unas 24 palabras. Para una lista más larga, elige A5 o A4.
-					</p>
-				{/if}
-			</section>
-
-			<section class="group">
-				<details>
-					<summary>Crear palabras con IA</summary>
-					<form class="fields" onsubmit={createWithAI} aria-busy={aiBusy}>
-						<div class="field">
-							<label for="provider">Proveedor</label>
-							<select id="provider" value={provider} onchange={(event) => chooseProvider(event.currentTarget.value)}>
-								{#each PRESETS as preset}
-									<option value={preset.id}>{preset.label}</option>
-								{/each}
-							</select>
-						</div>
-
-						<div class="field">
-							<label for="base-url">URL de la API</label>
-							<input id="base-url" bind:value={baseUrl} placeholder="https://api.openai.com/v1" />
-						</div>
-
-						<div class="field">
-							<label for="model">Modelo</label>
-							<input id="model" bind:value={model} placeholder="gpt-4o-mini" />
-						</div>
-
-						<div class="field">
-							<label for="api-key">API key</label>
-							<input
-								id="api-key"
-								type="password"
-								bind:value={apiKey}
-								autocomplete="off"
-								placeholder="Clave del proveedor"
-							/>
-							<p class="hint">
-								Se envía solo a tu proveedor y se guarda en esta pestaña. Si usas Ollama local, deja
-								la clave vacía y permite el origen del sitio.
-							</p>
-						</div>
-
-						<div class="row">
-							<div class="field">
-								<label for="theme">Tema</label>
-								<input id="theme" bind:value={theme} placeholder="animales del mar" />
-							</div>
-							<div class="field">
-								<label for="count">Palabras por {puzzleNoun}</label>
-								<input
-									id="count"
-									type="number"
-									min="4"
-									max={WORDS_PER_SHEET}
-									bind:value={count}
-									onchange={() =>
-										(count = Math.min(
-											WORDS_PER_SHEET,
-											Math.max(4, Math.round(Number(count) || 12))
-										))}
-								/>
-							</div>
-						</div>
-
-						<p class="hint">
-							Se pedirán {aiTotal} palabras en total para
-							{plural(puzzleTotal, puzzleNoun, puzzleNounPlural)}.
+					{#if words.length && words.length < puzzleTotal}
+						<p class="notice" role="status">
+							Con {plural(puzzleTotal, puzzleNoun, puzzleNounPlural)} necesitas al menos {puzzleTotal}
+							palabras. Añade más o reduce la cantidad.
 						</p>
+					{/if}
+					{#if skippedWords.length}
+						<p class="notice" role="status">
+							Cada {puzzleNoun} admite {WORDS_PER_SHEET} palabras. Se usarán {usableWords.length} de {words.length}.
+						</p>
+					{/if}
+					{#if unplacedWords.length}
+						<p class="notice" role="status">
+							No se pudieron cruzar: {unplacedWords.join(', ')}.
+							{mode === 'sopa' ? 'Aumenta la cuadrícula o acorta las palabras.' : 'Acorta las palabras o reduce la cantidad.'}
+						</p>
+					{/if}
+					{#if crowdedPaper}
+						<p class="notice" role="status">
+							En {paper.label} caben unas 24 palabras. Para una lista más larga, elige un papel mayor.
+						</p>
+					{/if}
+				</section>
 
-						<button class="btn outline block" type="submit" disabled={aiBusy}>
-							{aiBusy ? 'Creando…' : 'Crear palabras'}
-						</button>
+				<section class="group">
+					<details>
+						<summary>Crear palabras con IA</summary>
+						<form class="fields" onsubmit={createWithAI} aria-busy={aiBusy}>
+							<div class="field">
+								<label for="provider">Proveedor</label>
+								<select id="provider" value={provider} onchange={(event) => chooseProvider(event.currentTarget.value)}>
+									{#each PRESETS as preset}
+										<option value={preset.id}>{preset.label}</option>
+									{/each}
+								</select>
+							</div>
 
-						{#if aiError}<p class="error" role="alert">{aiError}</p>{/if}
-						{#if aiStatus}<p class="hint" role="status">{aiStatus}</p>{/if}
-					</form>
-				</details>
-			</section>
+							<div class="field">
+								<label for="base-url">URL de la API</label>
+								<input id="base-url" bind:value={baseUrl} placeholder="https://api.openai.com/v1" />
+							</div>
+
+							<div class="field">
+								<label for="model">Modelo</label>
+								<input id="model" bind:value={model} placeholder="gpt-4o-mini" />
+							</div>
+
+							<div class="field">
+								<label for="api-key">API key</label>
+								<input
+									id="api-key"
+									type="password"
+									bind:value={apiKey}
+									autocomplete="off"
+									placeholder="Clave del proveedor"
+								/>
+								<p class="hint">
+									Se envía solo a tu proveedor y se guarda en esta pestaña. Si usas Ollama local, deja
+									la clave vacía y permite el origen del sitio.
+								</p>
+							</div>
+
+							<div class="row">
+								<div class="field">
+									<label for="theme">Tema</label>
+									<input id="theme" bind:value={theme} placeholder="animales del mar" />
+								</div>
+								<div class="field">
+									<label for="count">Palabras por {puzzleNoun}</label>
+									<input
+										id="count"
+										type="number"
+										min="4"
+										max={WORDS_PER_SHEET}
+										bind:value={count}
+										onchange={() =>
+											(count = Math.min(
+												WORDS_PER_SHEET,
+												Math.max(4, Math.round(Number(count) || 12))
+											))}
+									/>
+								</div>
+							</div>
+
+							<p class="hint">
+								Se pedirán {aiTotal} palabras en total para
+								{plural(puzzleTotal, puzzleNoun, puzzleNounPlural)}.
+							</p>
+
+							<button class="btn outline block" type="submit" disabled={aiBusy}>
+								{aiBusy ? 'Creando…' : 'Crear palabras'}
+							</button>
+
+							{#if aiError}<p class="error" role="alert">{aiError}</p>{/if}
+							{#if aiStatus}<p class="hint" role="status">{aiStatus}</p>{/if}
+						</form>
+					</details>
+				</section>
+			{/if}
 		</aside>
 
 		<section class="preview-wrap" aria-label="Vista previa">
@@ -477,8 +550,13 @@
 					<h2>Vista previa</h2>
 					<p class="meta">
 						{paper.label} · {mm(paper.w)} × {mm(paper.h)} mm
-						{#if puzzles}
-							· {plural(puzzleTotal, puzzleNoun, puzzleNounPlural)} · {perSheetWords}
+						{#if sheetPuzzles?.length}
+							· {plural(puzzleTotal, puzzleNoun, puzzleNounPlural)}
+							{#if mode === 'sudoku'}
+								· {sudokuLevelLabel}
+							{:else}
+								· {perSheetWords}
+							{/if}
 						{/if}
 					</p>
 				</div>
@@ -486,9 +564,9 @@
 			</div>
 
 			<div class="preview">
-				{#if puzzles?.length}
+				{#if sheetPuzzles?.length}
 					<div class="sheets" style="--sheet-width: {sheetWidth}px">
-						{#each puzzles as puzzle, index (index)}
+						{#each sheetPuzzles as puzzle, index (index)}
 							<div class="sheet-page">
 								<Sheet
 									{title}
@@ -498,13 +576,13 @@
 									variant={mode}
 									hint={mode === 'crucigrama' && withHint ? (puzzle.placed[0] ?? null) : null}
 									label={puzzleTotal > 1
-										? `${mode === 'crucigrama' ? 'Crucigrama' : 'Sopa'} ${index + 1} de ${puzzleTotal}`
+										? `${sheetName} ${index + 1} de ${puzzleTotal}`
 										: ''}
 								/>
 							</div>
 						{/each}
 						{#if withAnswers}
-							{#each puzzles as puzzle, index (index)}
+							{#each sheetPuzzles as puzzle, index (index)}
 								<div class="sheet-page">
 									<Sheet
 										{title}
@@ -513,7 +591,7 @@
 										compact={compactPaper}
 										variant={mode}
 										solutions
-										label={`Soluciones${puzzleTotal > 1 ? ` · ${mode === 'crucigrama' ? 'Crucigrama' : 'Sopa'} ${index + 1} de ${puzzleTotal}` : ''}`}
+										label={`Soluciones${puzzleTotal > 1 ? ` · ${sheetName} ${index + 1} de ${puzzleTotal}` : ''}`}
 									/>
 								</div>
 							{/each}
@@ -521,9 +599,13 @@
 					</div>
 				{:else}
 					<p class="empty">
-						{puzzleTotal > 1
-							? `Con ${plural(puzzleTotal, puzzleNoun, puzzleNounPlural)} necesitas al menos ${puzzleTotal} palabras. Añade más o reduce la cantidad.`
-							: `Añade al menos una palabra para generar ${mode === 'crucigrama' ? 'el crucigrama' : 'la sopa'}.`}
+						{#if mode === 'sudoku'}
+							Preparando sudokus…
+						{:else if puzzleTotal > 1}
+							Con {plural(puzzleTotal, puzzleNoun, puzzleNounPlural)} necesitas al menos {puzzleTotal} palabras. Añade más o reduce la cantidad.
+						{:else}
+							Añade al menos una palabra para generar {mode === 'crucigrama' ? 'el crucigrama' : 'la sopa'}.
+						{/if}
 					</p>
 				{/if}
 			</div>
@@ -846,6 +928,10 @@
 		}
 		.sheets {
 			gap: 0;
+		}
+		.sheet-page {
+			align-items: center;
+			min-height: calc(var(--page-h, 297mm) - 2 * var(--page-margin, 10mm));
 		}
 		.sheet-page + .sheet-page {
 			break-before: page;

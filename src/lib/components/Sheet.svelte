@@ -1,6 +1,7 @@
 <script>
 	import Grid from './Grid.svelte';
 	import CrosswordGrid from './CrosswordGrid.svelte';
+	import SudokuGrid from './SudokuGrid.svelte';
 	import { answerCells } from '#lib/wordsearch.js';
 
 	let {
@@ -15,7 +16,9 @@
 	} = $props();
 
 	const words = $derived(
-		[...puzzle.placed].map((placement) => placement.word).sort((a, b) => a.localeCompare(b, 'es'))
+		variant === 'sudoku'
+			? []
+			: [...puzzle.placed].map((placement) => placement.word).sort((a, b) => a.localeCompare(b, 'es'))
 	);
 	const solved = $derived(solutions && variant === 'sopa' ? answerCells(puzzle) : null);
 </script>
@@ -23,10 +26,12 @@
 <article class="sheet" class:compact style="--grid-max: {gridMax}mm">
 	<header class="head">
 		{#if label}<p class="kicker">{label}</p>{/if}
-		<h2 class="title">{title || (variant === 'crucigrama' ? 'Crucigrama' : 'Sopa de letras')}</h2>
+		<h2 class="title">{title || (variant === 'sudoku' ? 'Sudoku' : variant === 'crucigrama' ? 'Crucigrama' : 'Sopa de letras')}</h2>
 	</header>
 
-	{#if variant === 'crucigrama'}
+	{#if variant === 'sudoku'}
+		<SudokuGrid puzzle={puzzle.puzzle} solution={puzzle.solution} {solutions} {gridMax} />
+	{:else if variant === 'crucigrama'}
 		<CrosswordGrid {puzzle} {solutions} {hint} {gridMax} />
 		{#if hint && !solutions}
 			<p class="hint">Pista: una palabra ya está escrita.</p>
@@ -35,17 +40,17 @@
 		<Grid grid={puzzle.grid} size={puzzle.size} answers={solved} dim={solutions} />
 	{/if}
 
-	<ul class="words" aria-label={variant === 'crucigrama' ? 'Palabras del crucigrama' : 'Palabras para buscar'}>
-		{#each words as word}<li>{word}</li>{/each}
-	</ul>
+	{#if variant !== 'sudoku'}
+		<ul class="words" aria-label={variant === 'crucigrama' ? 'Palabras del crucigrama' : 'Palabras para buscar'}>
+			{#each words as word}<li>{word}</li>{/each}
+		</ul>
+	{/if}
 </article>
 
 <style>
 	.sheet {
 		container-type: inline-size;
-		display: flex;
-		flex-direction: column;
-		gap: 5%;
+		display: block;
 		width: 100%;
 		max-width: var(--sheet-width, 520px);
 		padding: 6%;
@@ -53,6 +58,9 @@
 		border: 1px solid var(--line);
 		border-radius: 2px;
 		font-size: 15px;
+	}
+	.sheet > * + * {
+		margin-top: 5%;
 	}
 	.head {
 		text-align: center;
@@ -81,7 +89,7 @@
 		margin: 0 auto;
 		padding: 0;
 		width: 100%;
-		max-width: var(--grid-max, 160mm);
+		max-width: 100%;
 		list-style: none;
 		column-count: 2;
 		column-gap: 20px;
@@ -102,7 +110,9 @@
 			border: 0;
 			border-radius: 0;
 			font-size: 10pt;
-			gap: 6mm;
+		}
+		.sheet > * + * {
+			margin-top: 6mm;
 		}
 		.title {
 			font-size: 18pt;
@@ -114,15 +124,15 @@
 			font-size: 8pt;
 		}
 		.words {
-			width: min(100%, 160mm);
+			width: 100%;
 			margin-inline: auto;
 			column-count: 3;
 			column-gap: 6mm;
 			font-size: 10pt;
 			line-height: 1.8;
 		}
-		.sheet.compact {
-			gap: 4mm;
+		.sheet.compact > * + * {
+			margin-top: 4mm;
 		}
 		.sheet.compact .title {
 			font-size: 15pt;
