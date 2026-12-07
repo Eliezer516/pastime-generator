@@ -5,6 +5,7 @@
 	import { PRESETS, generateWords } from '#lib/ai.js';
 	import { makeCrossword } from '#lib/crossword.js';
 	import { makeSudoku, SUDOKU_LEVELS } from '#lib/sudoku.js';
+	import { makeKakuro, KAKURO_SIZES } from '#lib/kakuro.js';
 	import { autoSize, cleanWords, makePuzzle, splitWords, MAX_WORDS, WORDS_PER_SHEET } from '#lib/wordsearch.js';
 
 	const DEFAULT_WORDS = [
@@ -31,6 +32,7 @@
 	let manualSize = $state(15);
 	let difficulty = $state('normal');
 	let sudokuLevel = $state('easy');
+	let kakuroSize = $state(10);
 	let puzzleCount = $state(1);
 	let withAnswers = $state(false);
 	let withHint = $state(false);
@@ -51,13 +53,31 @@
 	const words = $derived(cleanWords(wordsText));
 	const paper = $derived(Object.hasOwn(PAPERS, paperId) ? PAPERS[paperId] : PAPERS.a4);
 	const puzzleNoun = $derived(
-		mode === 'sudoku' ? 'sudoku' : mode === 'crucigrama' ? 'crucigrama' : 'sopa'
+		mode === 'sudoku'
+			? 'sudoku'
+			: mode === 'kakuro'
+				? 'kakuro'
+				: mode === 'crucigrama'
+					? 'crucigrama'
+					: 'sopa'
 	);
 	const puzzleNounPlural = $derived(
-		mode === 'sudoku' ? 'sudokus' : mode === 'crucigrama' ? 'crucigramas' : 'sopas'
+		mode === 'sudoku'
+			? 'sudokus'
+			: mode === 'kakuro'
+				? 'kakuros'
+				: mode === 'crucigrama'
+					? 'crucigramas'
+					: 'sopas'
 	);
 	const sheetName = $derived(
-		mode === 'sudoku' ? 'Sudoku' : mode === 'crucigrama' ? 'Crucigrama' : 'Sopa'
+		mode === 'sudoku'
+			? 'Sudoku'
+			: mode === 'kakuro'
+				? 'Kakuro'
+				: mode === 'crucigrama'
+					? 'Crucigrama'
+					: 'Sopa'
 	);
 	const puzzleTotal = $derived(Math.min(12, Math.max(1, Math.round(Number(puzzleCount) || 1))));
 	const sudokuLevelLabel = $derived(
@@ -68,6 +88,13 @@
 			? generateSudokus(puzzleTotal, sudokuLevel, seed)
 			: []
 	);
+	const kakuroPuzzles = $derived(
+		mode === 'kakuro' && ready
+			? Array.from({ length: puzzleTotal }, (_, index) =>
+					makeKakuro(kakuroSize, seed + index * 7919)
+				)
+			: []
+	);
 	const usableWords = $derived(words.slice(0, puzzleTotal * WORDS_PER_SHEET));
 	const skippedWords = $derived(words.slice(puzzleTotal * WORDS_PER_SHEET));
 	const buckets = $derived(splitWords(usableWords, puzzleTotal));
@@ -76,7 +103,7 @@
 	);
 	const effectiveSize = $derived(autoGrid ? autoGridSize : manualSize);
 	const puzzles = $derived(
-		mode !== 'sudoku' && words.length >= puzzleTotal
+		(mode === 'sopa' || mode === 'crucigrama') && words.length >= puzzleTotal
 			? buckets.map((bucket, index) =>
 					mode === 'crucigrama'
 						? makeCrossword(bucket, { size: autoSize(bucket), seed: seed + index * 7919 })
@@ -84,7 +111,9 @@
 				)
 			: null
 	);
-	const sheetPuzzles = $derived(mode === 'sudoku' ? sudokuPuzzles : puzzles);
+	const sheetPuzzles = $derived(
+		mode === 'sudoku' ? sudokuPuzzles : mode === 'kakuro' ? kakuroPuzzles : puzzles
+	);
 	const perSheetWords = $derived.by(() => {
 		if (!puzzles) return '';
 		const counts = puzzles.map((puzzle) => puzzle.placed.length);
@@ -98,7 +127,9 @@
 	const printable = $derived(
 		mode === 'sudoku'
 			? sudokuPuzzles.length > 0
-			: (puzzles?.some((puzzle) => puzzle.placed.length) ?? false)
+			: mode === 'kakuro'
+				? kakuroPuzzles.length > 0
+				: (puzzles?.some((puzzle) => puzzle.placed.length) ?? false)
 	);
 	const unplacedWords = $derived(
 		puzzles ? [...new Set(puzzles.flatMap((puzzle) => puzzle.unplaced))] : []
@@ -113,7 +144,7 @@
 		return rows * (compactPaper ? 5.2 : 6.4) + (compactPaper ? 20 : 26) + 6;
 	}
 	const gridMax = $derived.by(() => {
-		if (mode === 'sudoku') {
+		if (mode === 'sudoku' || mode === 'kakuro') {
 			return Math.round(Math.min(innerWidth, innerHeight - (compactPaper ? 16 : 22)) * 10) / 10;
 		}
 		if (!puzzles?.length) {
@@ -141,7 +172,7 @@
 			if (saved && typeof saved === 'object') {
 				if (typeof saved.title === 'string') title = saved.title;
 				if (typeof saved.wordsText === 'string') wordsText = saved.wordsText;
-				if (['sopa', 'crucigrama', 'sudoku'].includes(saved.mode)) mode = saved.mode;
+				if (['sopa', 'crucigrama', 'sudoku', 'kakuro'].includes(saved.mode)) mode = saved.mode;
 				if (typeof saved.paperId === 'string' && Object.hasOwn(PAPERS, saved.paperId)) {
 					paperId = saved.paperId;
 				}
@@ -154,6 +185,9 @@
 				}
 				if (SUDOKU_LEVELS.some((level) => level.id === saved.sudokuLevel)) {
 					sudokuLevel = saved.sudokuLevel;
+				}
+				if (KAKURO_SIZES.some((size) => size.id === saved.kakuroSize)) {
+					kakuroSize = saved.kakuroSize;
 				}
 				if (Number.isFinite(saved.puzzleCount)) {
 					puzzleCount = Math.min(12, Math.max(1, Math.round(saved.puzzleCount)));
@@ -194,6 +228,7 @@
 					manualSize,
 					difficulty,
 					sudokuLevel,
+					kakuroSize,
 					puzzleCount,
 					withAnswers,
 					withHint,
@@ -224,7 +259,13 @@
 	}
 
 	function defaultTitle(value) {
-		return value === 'sudoku' ? 'Sudoku' : value === 'crucigrama' ? 'Crucigrama' : 'Sopa de letras';
+		return value === 'sudoku'
+			? 'Sudoku'
+			: value === 'kakuro'
+				? 'Kakuro'
+				: value === 'crucigrama'
+					? 'Crucigrama'
+					: 'Sopa de letras';
 	}
 
 	function changeMode(next) {
@@ -283,17 +324,17 @@
 </script>
 
 <svelte:head>
-	<title>Sopas de letras, crucigramas y sudokus — generador para imprimir</title>
+	<title>Sopas de letras, crucigramas, sudokus y kakuros — generador para imprimir</title>
 	<meta
 		name="description"
-		content="Genera sopas de letras, crucigramas y sudokus con tus propias palabras o con IA. Elige A3, A4, A5, A6, Carta, Media carta, 1/4 de carta o Legal e imprime con o sin soluciones."
+		content="Genera sopas de letras, crucigramas, sudokus y kakuros con tus propias palabras o con IA. Elige A3, A4, A5, A6, Carta, Media carta, 1/4 de carta o Legal e imprime con o sin soluciones."
 	/>
 </svelte:head>
 
 <div class="app">
 	<header class="app-header">
 		<div>
-			<h1>Sopas de letras, crucigramas y sudokus</h1>
+			<h1>Sopas de letras, crucigramas, sudokus y kakuros</h1>
 			<p class="tagline">Puzles listos para imprimir</p>
 		</div>
 		<button class="btn primary" onclick={printPuzzle} disabled={!printable}>Imprimir</button>
@@ -310,11 +351,14 @@
 						<option value="sopa">Sopa de letras</option>
 						<option value="crucigrama">Crucigrama</option>
 						<option value="sudoku">Sudoku</option>
+						<option value="kakuro">Kakuro</option>
 					</select>
 					{#if mode === 'crucigrama'}
 						<p class="hint">Solo palabras cruzadas, sin preguntas.</p>
 					{:else if mode === 'sudoku'}
 						<p class="hint">Cuadrícula de 9 × 9 con solución.</p>
+					{:else if mode === 'kakuro'}
+						<p class="hint">Sumas en filas y columnas sin repetir del 1 al 9.</p>
 					{/if}
 				</div>
 
@@ -347,6 +391,15 @@
 							<select id="sudoku-level" bind:value={sudokuLevel}>
 								{#each SUDOKU_LEVELS as level}
 									<option value={level.id}>{level.label}</option>
+								{/each}
+							</select>
+						</div>
+					{:else if mode === 'kakuro'}
+						<div class="field">
+							<label for="kakuro-size">Cuadrícula</label>
+							<select id="kakuro-size" bind:value={kakuroSize}>
+								{#each KAKURO_SIZES as size}
+									<option value={size.id}>{size.label}</option>
 								{/each}
 							</select>
 						</div>
@@ -403,8 +456,8 @@
 						onchange={() => (puzzleCount = puzzleTotal)}
 					/>
 					<p class="hint">
-						{#if mode === 'sudoku'}
-							Cada sudoku se genera al momento y es distinto.
+						{#if mode === 'sudoku' || mode === 'kakuro'}
+							Cada {puzzleNoun} se genera al momento y es distinto.
 						{:else}
 							Las palabras se reparten entre {mode === 'crucigrama' ? 'los crucigramas' : 'las sopas'},
 							sin repetir.
@@ -425,7 +478,7 @@
 				</label>
 			</section>
 
-			{#if mode !== 'sudoku'}
+			{#if mode !== 'sudoku' && mode !== 'kakuro'}
 				<section class="group">
 					<div class="group-head">
 						<h2 id="words-title">Palabras</h2>
@@ -554,6 +607,8 @@
 							· {plural(puzzleTotal, puzzleNoun, puzzleNounPlural)}
 							{#if mode === 'sudoku'}
 								· {sudokuLevelLabel}
+							{:else if mode === 'kakuro'}
+								· {kakuroSize} × {kakuroSize}
 							{:else}
 								· {perSheetWords}
 							{/if}
@@ -601,6 +656,8 @@
 					<p class="empty">
 						{#if mode === 'sudoku'}
 							Preparando sudokus…
+						{:else if mode === 'kakuro'}
+							Preparando kakuros…
 						{:else if puzzleTotal > 1}
 							Con {plural(puzzleTotal, puzzleNoun, puzzleNounPlural)} necesitas al menos {puzzleTotal} palabras. Añade más o reduce la cantidad.
 						{:else}
@@ -677,9 +734,6 @@
 		display: grid;
 		gap: 6px;
 		margin-bottom: 14px;
-	}
-	.field:last-child {
-		margin-bottom: 0;
 	}
 	label {
 		font-size: 13px;

@@ -2,6 +2,7 @@
 	import Grid from './Grid.svelte';
 	import CrosswordGrid from './CrosswordGrid.svelte';
 	import SudokuGrid from './SudokuGrid.svelte';
+	import KakuroGrid from './KakuroGrid.svelte';
 	import { answerCells } from '#lib/wordsearch.js';
 
 	let {
@@ -16,7 +17,7 @@
 	} = $props();
 
 	const words = $derived(
-		variant === 'sudoku'
+		variant === 'sudoku' || variant === 'kakuro'
 			? []
 			: [...puzzle.placed].map((placement) => placement.word).sort((a, b) => a.localeCompare(b, 'es'))
 	);
@@ -26,11 +27,13 @@
 <article class="sheet" class:compact style="--grid-max: {gridMax}mm">
 	<header class="head">
 		{#if label}<p class="kicker">{label}</p>{/if}
-		<h2 class="title">{title || (variant === 'sudoku' ? 'Sudoku' : variant === 'crucigrama' ? 'Crucigrama' : 'Sopa de letras')}</h2>
+		<h2 class="title">{title || (variant === 'sudoku' ? 'Sudoku' : variant === 'kakuro' ? 'Kakuro' : variant === 'crucigrama' ? 'Crucigrama' : 'Sopa de letras')}</h2>
 	</header>
 
 	{#if variant === 'sudoku'}
 		<SudokuGrid puzzle={puzzle.puzzle} solution={puzzle.solution} {solutions} {gridMax} />
+	{:else if variant === 'kakuro'}
+		<KakuroGrid {puzzle} {solutions} {gridMax} />
 	{:else if variant === 'crucigrama'}
 		<CrosswordGrid {puzzle} {solutions} {hint} {gridMax} />
 		{#if hint && !solutions}
@@ -40,7 +43,7 @@
 		<Grid grid={puzzle.grid} size={puzzle.size} answers={solved} dim={solutions} />
 	{/if}
 
-	{#if variant !== 'sudoku'}
+	{#if variant !== 'sudoku' && variant !== 'kakuro'}
 		<ul class="words" aria-label={variant === 'crucigrama' ? 'Palabras del crucigrama' : 'Palabras para buscar'}>
 			{#each words as word}<li>{word}</li>{/each}
 		</ul>
