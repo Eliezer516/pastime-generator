@@ -6,7 +6,7 @@
 	import { answerCells } from '#lib/wordsearch.js';
 
 	let {
-		title = 'Sopa de letras',
+		title = '',
 		puzzle,
 		solutions = false,
 		gridMax = 160,
@@ -25,10 +25,12 @@
 </script>
 
 <article class="sheet" class:compact style="--grid-max: {gridMax}mm">
-	<header class="head">
-		{#if label}<p class="kicker">{label}</p>{/if}
-		<h2 class="title">{title || (variant === 'sudoku' ? 'Sudoku' : variant === 'kakuro' ? 'Kakuro' : variant === 'crucigrama' ? 'Crucigrama' : 'Sopa de letras')}</h2>
-	</header>
+	{#if label || title}
+		<header class="head">
+			{#if label}<p class="kicker">{label}</p>{/if}
+			{#if title}<h2 class="title">{title}</h2>{/if}
+		</header>
+	{/if}
 
 	{#if variant === 'sudoku'}
 		<SudokuGrid puzzle={puzzle.puzzle} solution={puzzle.solution} {solutions} {gridMax} />
@@ -36,9 +38,6 @@
 		<KakuroGrid {puzzle} {solutions} {gridMax} />
 	{:else if variant === 'crucigrama'}
 		<CrosswordGrid {puzzle} {solutions} {hint} {gridMax} />
-		{#if hint && !solutions}
-			<p class="hint">Pista: una palabra ya está escrita.</p>
-		{/if}
 	{:else}
 		<Grid grid={puzzle.grid} size={puzzle.size} answers={solved} dim={solutions} />
 	{/if}

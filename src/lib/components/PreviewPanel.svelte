@@ -1,6 +1,6 @@
 <script>
 	import Sheet from './Sheet.svelte';
-	import { mm, plural, puzzleNoun, puzzleNounPlural, sheetName } from '#lib/format.js';
+	import { mm, plural, puzzleNoun, puzzleNounPlural } from '#lib/format.js';
 	import { pageLayout } from '#lib/layout.js';
 
 	let {
@@ -27,11 +27,7 @@
 		if (!puzzles?.length) return [];
 		const groups = [];
 		for (let index = 0; index < puzzles.length; index += layout.count) {
-			groups.push(
-				puzzles
-					.slice(index, index + layout.count)
-					.map((puzzle, offset) => ({ puzzle, number: index + offset + 1 }))
-			);
+			groups.push(puzzles.slice(index, index + layout.count));
 		}
 		return groups;
 	});
@@ -46,12 +42,6 @@
 			? `${plural(min, 'palabra', 'palabras')} por ${puzzleNoun(variant)}`
 			: `${min}–${max} palabras por ${puzzleNoun(variant)}`;
 	});
-
-	function label(number) {
-		return puzzleTotal > 1
-			? `${sheetName(variant)} ${number} de ${puzzleTotal}`
-			: '';
-	}
 </script>
 
 <section class="preview-wrap" aria-label="Vista previa">
@@ -85,7 +75,7 @@
 							class="page-grid"
 							style="--cols: {layout.cols}; --rows: {layout.rows}"
 						>
-							{#each page as { puzzle, number } (number)}
+							{#each page as puzzle, index (index)}
 								<div class="sheet-cell">
 									<Sheet
 										{title}
@@ -96,7 +86,6 @@
 										hint={variant === 'crucigrama' && withHint
 											? (puzzle.placed[0] ?? null)
 											: null}
-										label={label(number)}
 									/>
 								</div>
 							{/each}
@@ -110,7 +99,7 @@
 								class="page-grid"
 								style="--cols: {layout.cols}; --rows: {layout.rows}"
 							>
-								{#each page as { puzzle, number } (number)}
+								{#each page as puzzle, index (index)}
 									<div class="sheet-cell">
 										<Sheet
 											{title}
@@ -119,7 +108,7 @@
 											{compact}
 											variant={variant}
 											solutions
-											label={`Soluciones${puzzleTotal > 1 ? ` · ${sheetName(variant)} ${number} de ${puzzleTotal}` : ''}`}
+											label="Soluciones"
 										/>
 									</div>
 								{/each}

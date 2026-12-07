@@ -14,6 +14,7 @@ pnpm build
 ## Uso
 
 - En **Tipo de puzle** elige entre sopa de letras, crucigrama, sudoku o kakuro. El crucigrama usa solo las palabras, sin preguntas.
+- El **Título** es opcional: si lo dejas vacío, las hojas se imprimen sin título. Los puzles no llevan numeración.
 - El crucigrama se dibuja como una cuadrícula de casillas blancas, sin bloques negros. Las casillas donde empieza una palabra llevan un número, como en un crucigrama clásico.
 - En los crucigramas puedes activar **Añadir una palabra como pista inicial**: la palabra más larga se imprime ya escrita para servir de punto de partida.
 - Los sudokus se generan con [`sudoku-gen`](https://github.com/petewritescode/sudoku-gen) en dificultad principiante, fácil, media, difícil o experta. Cada puzle es una cuadrícula de 9 × 9 distinta y su solución completa.

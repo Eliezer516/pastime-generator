@@ -59,6 +59,7 @@
 	<div class="field">
 		<label for="title">Título</label>
 		<input id="title" bind:value={title} maxlength="60" />
+		<p class="hint">Opcional. Si lo dejas vacío, la hoja se imprime sin título.</p>
 	</div>
 
 	<div class="row" class:single={mode === 'crucigrama'}>
