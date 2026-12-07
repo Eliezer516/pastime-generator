@@ -71,6 +71,215 @@ button {
 	}
 }
 
+/* Botones */
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 40px;
+	padding: 0 16px;
+	border: 1px solid transparent;
+	border-radius: var(--radius);
+	background: transparent;
+	font-size: 14px;
+	font-weight: 500;
+	white-space: nowrap;
+	transition: background-color 120ms ease;
+}
+.btn.primary {
+	background: #000;
+	color: #fff;
+}
+.btn.primary:hover:not(:disabled) {
+	background: rgb(0 0 0 / 82%);
+}
+.btn.primary:disabled {
+	background: var(--press);
+	color: var(--ink-64);
+	cursor: not-allowed;
+}
+.btn.outline {
+	background: #fff;
+	border-color: var(--line-strong);
+}
+.btn.outline:hover:not(:disabled) {
+	background: var(--hover);
+}
+.btn.outline:disabled {
+	color: var(--ink-44);
+	cursor: not-allowed;
+}
+.btn.block {
+	width: 100%;
+}
+
+/* Formularios del panel de ajustes */
+.panel .group + .group {
+	margin-top: 24px;
+	padding-top: 24px;
+	border-top: 1px solid var(--line);
+}
+.panel h2 {
+	margin: 0 0 14px;
+	font-size: 15px;
+	font-weight: 600;
+	letter-spacing: -0.005em;
+}
+.panel .group-head,
+.panel .field-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+}
+.panel .group-head h2 {
+	margin: 0 0 14px;
+}
+.panel .meta {
+	font-size: 13px;
+	color: var(--ink-56);
+	font-variant-numeric: tabular-nums;
+}
+.panel .field {
+	display: grid;
+	gap: 6px;
+	margin-bottom: 14px;
+}
+.panel label {
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--ink-64);
+}
+.panel output {
+	font-size: 13px;
+	color: var(--ink-56);
+	font-variant-numeric: tabular-nums;
+}
+.panel input:not([type='checkbox']):not([type='range']),
+.panel select,
+.panel textarea {
+	width: 100%;
+	min-height: 40px;
+	padding: 8px 12px;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius);
+	background: #fff;
+	font-size: 14px;
+}
+.panel textarea {
+	min-height: 168px;
+	resize: vertical;
+	line-height: 1.6;
+}
+.panel .sizes {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 6px 0 10px;
+}
+.panel .presets {
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+.panel .chip {
+	height: 32px;
+	min-width: 34px;
+	padding: 0 6px;
+	border: 1px solid var(--line-strong);
+	border-radius: 6px;
+	background: #fff;
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+}
+.panel .chip:hover {
+	background: var(--hover);
+}
+.panel .chip.active {
+	background: #000;
+	border-color: #000;
+	color: #fff;
+}
+.panel .sizes input[type='number'] {
+	flex: none;
+	width: 68px;
+	min-height: 34px;
+	padding: 4px 8px;
+	border-radius: 6px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+.panel input[type='checkbox'] {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	accent-color: #000;
+}
+.panel .check {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 32px;
+	font-size: 13px;
+	font-weight: 400;
+	cursor: pointer;
+}
+.panel .row {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+}
+.panel .row.single {
+	grid-template-columns: 1fr;
+}
+.panel .hint {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--ink-56);
+}
+.panel .notice {
+	margin: 10px 0 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--ink-64);
+}
+.panel .error {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--danger);
+}
+.panel details summary {
+	font-size: 15px;
+	font-weight: 600;
+	cursor: pointer;
+}
+.panel details summary::marker {
+	color: var(--ink-44);
+}
+.panel details[open] summary {
+	margin-bottom: 14px;
+}
+.panel .fields {
+	display: grid;
+	gap: 12px;
+}
+.panel .fields .field {
+	margin-bottom: 0;
+}
+
+@media (max-width: 520px) {
+	.btn {
+		height: 44px;
+	}
+	.panel .row {
+		grid-template-columns: 1fr;
+	}
+}
+
 @media print {
 	body {
 		background: #fff;

@@ -1,0 +1,32 @@
+export const MODES = ['sopa', 'crucigrama', 'sudoku', 'kakuro'];
+
+const NOUNS = {
+	sopa: { singular: 'sopa', plural: 'sopas', title: 'Sopa de letras' },
+	crucigrama: { singular: 'crucigrama', plural: 'crucigramas', title: 'Crucigrama' },
+	sudoku: { singular: 'sudoku', plural: 'sudokus', title: 'Sudoku' },
+	kakuro: { singular: 'kakuro', plural: 'kakuros', title: 'Kakuro' }
+};
+
+export function mm(value) {
+	return Number.isInteger(value) ? value : Number(value.toFixed(1));
+}
+
+export function plural(count, singular, pluralWord) {
+	return `${count} ${count === 1 ? singular : pluralWord}`;
+}
+
+export function puzzleNoun(mode) {
+	return (NOUNS[mode] ?? NOUNS.sopa).singular;
+}
+
+export function puzzleNounPlural(mode) {
+	return (NOUNS[mode] ?? NOUNS.sopa).plural;
+}
+
+export function sheetName(mode) {
+	return (NOUNS[mode] ?? NOUNS.sopa).title;
+}
+
+export function defaultTitle(mode) {
+	return sheetName(mode);
+}

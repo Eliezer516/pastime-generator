@@ -1,0 +1,58 @@
+<script>
+	import { WORDS_PER_SHEET } from '#lib/wordsearch.js';
+	import { plural, puzzleNoun, puzzleNounPlural } from '#lib/format.js';
+
+	let {
+		wordsText = $bindable(),
+		words,
+		mode,
+		puzzleTotal,
+		unplacedWords,
+		crowdedPaper,
+		paperLabel
+	} = $props();
+
+	const usableWords = $derived(words.slice(0, puzzleTotal * WORDS_PER_SHEET));
+	const skippedWords = $derived(words.slice(puzzleTotal * WORDS_PER_SHEET));
+</script>
+
+<section class="group">
+	<div class="group-head">
+		<h2 id="words-title">Palabras</h2>
+		<span class="meta">{plural(words.length, 'palabra', 'palabras')}</span>
+	</div>
+	<textarea
+		id="words"
+		bind:value={wordsText}
+		rows="12"
+		aria-labelledby="words-title"
+		aria-describedby="words-hint"
+		spellcheck="false"
+	></textarea>
+	<p class="hint" id="words-hint">
+		Una por línea o separadas por comas. De 2 a 20 letras; sin tildes ni espacios.
+		Se reparten entre {mode === 'crucigrama' ? 'los crucigramas' : 'las sopas'}.
+	</p>
+	{#if words.length && words.length < puzzleTotal}
+		<p class="notice" role="status">
+			Con {plural(puzzleTotal, puzzleNoun(mode), puzzleNounPlural(mode))} necesitas al menos {puzzleTotal}
+			palabras. Añade más o reduce la cantidad.
+		</p>
+	{/if}
+	{#if skippedWords.length}
+		<p class="notice" role="status">
+			Cada {puzzleNoun(mode)} admite {WORDS_PER_SHEET} palabras. Se usarán {usableWords.length} de {words.length}.
+		</p>
+	{/if}
+	{#if unplacedWords.length}
+		<p class="notice" role="status">
+			No se pudieron cruzar: {unplacedWords.join(', ')}.
+			{mode === 'sopa' ? 'Aumenta la cuadrícula o acorta las palabras.' : 'Acorta las palabras o reduce la cantidad.'}
+		</p>
+	{/if}
+	{#if crowdedPaper}
+		<p class="notice" role="status">
+			En {paperLabel} caben unas 24 palabras. Para una lista más larga, elige un papel mayor.
+		</p>
+	{/if}
+</section>

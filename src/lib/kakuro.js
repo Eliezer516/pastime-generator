@@ -1,11 +1,10 @@
 // Generador de kakuros basado en el algoritmo de
 // https://github.com/44100hertz/kakuro (kakuro.js), adaptado para imprimir.
 
-export const KAKURO_SIZES = [
-	{ id: 8, label: '8 × 8' },
-	{ id: 10, label: '10 × 10' },
-	{ id: 12, label: '12 × 12' }
-];
+export const KAKURO_SIZES = Array.from({ length: 9 }, (_, index) => {
+	const size = index + 4;
+	return { id: size, label: `${size} × ${size}` };
+});
 
 const DENSITY = 0.3;
 const MAX_ATTEMPTS = 200;
@@ -171,7 +170,7 @@ function buildBoard(width, height, random, density) {
 }
 
 export function makeKakuro(size = 10, seed = 1, density = DENSITY) {
-	const width = Math.min(12, Math.max(8, Math.round(Number(size) || 10)));
+	const width = Math.min(12, Math.max(4, Math.round(Number(size) || 10)));
 	const height = width;
 	let lastError;
 	for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {

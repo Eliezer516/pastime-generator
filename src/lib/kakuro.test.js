@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { makeKakuro, kakuroRuns } from './kakuro.js';
+import { makeKakuro, kakuroRuns, KAKURO_SIZES } from './kakuro.js';
 
 function runs(board, row, col, dRow, dCol) {
 	const values = [];
@@ -53,7 +53,7 @@ test('cada corredor suma su pista y no repite números', () => {
 });
 
 test('las tiradas no pasan de 9 casillas', () => {
-	for (const size of [8, 10, 12]) {
+	for (const size of [4, 6, 8, 10, 12]) {
 		assert.ok(kakuroRuns(makeKakuro(size, 99).board) <= 9);
 	}
 });
@@ -68,6 +68,16 @@ test('es determinista con la misma semilla y cambia con otra', () => {
 });
 
 test('ajusta el tamaño al rango permitido', () => {
-	assert.equal(makeKakuro(4, 5).width, 9);
+	assert.equal(makeKakuro(2, 5).width, 5);
 	assert.equal(makeKakuro(30, 5).width, 13);
+});
+
+test('ofrece cuadrículas de 4 × 4 a 12 × 12', () => {
+	assert.deepEqual(
+		KAKURO_SIZES.map((size) => size.id),
+		[4, 5, 6, 7, 8, 9, 10, 11, 12]
+	);
+	for (const size of KAKURO_SIZES) {
+		assert.equal(makeKakuro(size.id, 5).width, size.id + 1);
+	}
 });
