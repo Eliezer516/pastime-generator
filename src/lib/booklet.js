@@ -9,7 +9,8 @@ export function isWordMode(mode) {
 
 export function bookletKinds(startMode, pageCount) {
 	const start = Math.max(0, ORDER.indexOf(startMode));
-	const count = Math.min(12, Math.max(1, Math.round(Number(pageCount) || 1)));
+	const wanted = Number(pageCount);
+	const count = Math.max(1, Math.round(Number.isFinite(wanted) ? wanted : 1));
 	return Array.from({ length: count }, (_, index) => ORDER[(start + index) % ORDER.length]);
 }
 

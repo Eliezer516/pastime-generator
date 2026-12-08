@@ -1,6 +1,7 @@
 <script>
+	import { tick } from 'svelte';
 	import Sheet from './Sheet.svelte';
-	import { mm, plural, puzzleNoun, puzzleNounPlural } from '#lib/format.js';
+	import { mm, plural, puzzleNoun, puzzleNounPlural, sheetName } from '#lib/format.js';
 	import { pageLayout } from '#lib/layout.js';
 
 	let {
@@ -37,12 +38,139 @@
 			: `${min}–${max} palabras por ${puzzleNoun(variant)}`;
 	});
 
+	const slides = $derived.by(() => {
+		const out = pages.map((page) => ({ page, solutions: false }));
+		if (withAnswers) {
+			pages.forEach((page) => out.push({ page, solutions: true }));
+		}
+		return out;
+	});
+
+	const thumbWidth = 60;
+
+	let index = $state(0);
+	let dialogEl = $state(null);
+	let dialogOpen = $state(false);
+	let sliderEl = $state(null);
+	let drag = null;
+	let lastSwipe = 0;
+
+	// Mantiene el índice dentro del número real de páginas al cambiar de opciones.
+	$effect(() => {
+		if (index > slides.length - 1) index = Math.max(0, slides.length - 1);
+	});
+
+	$effect(() => {
+		index;
+		slides.length;
+		const root = dialogOpen ? dialogEl : sliderEl;
+		const el = root?.querySelector(`.thumb[data-index="${index}"]`);
+		el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+	});
+
 	function solutionsGridMax(gridMax) {
 		// «Soluciones» añade una línea a la cabecera; se reduce un poco la
 		// cuadrícula para que cada hoja de soluciones siga cabiendo en una página.
 		return Math.max(12, gridMax - 4);
 	}
+
+	function slideLabel(slide) {
+		if (!slide) return '';
+		if (slide.solutions) return 'Soluciones';
+		return [...new Set(slide.page.map((item) => sheetName(item.variant)))].join(' y ');
+	}
+
+	function go(delta) {
+		if (!slides.length) return;
+		index = Math.min(slides.length - 1, Math.max(0, index + delta));
+	}
+
+	function onKey(event) {
+		if (event.key === 'ArrowRight') {
+			event.preventDefault();
+			go(1);
+		} else if (event.key === 'ArrowLeft') {
+			event.preventDefault();
+			go(-1);
+		} else if (event.key === 'Home') {
+			event.preventDefault();
+			index = 0;
+		} else if (event.key === 'End') {
+			event.preventDefault();
+			index = Math.max(0, slides.length - 1);
+		}
+	}
+
+	function onPointerDown(event) {
+		if (event.pointerType === 'mouse' && event.button !== 0) return;
+		drag = { x: event.clientX, y: event.clientY };
+	}
+
+	function onPointerUp(event) {
+		if (!drag) return;
+		const dx = event.clientX - drag.x;
+		const dy = event.clientY - drag.y;
+		drag = null;
+		if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+			lastSwipe = performance.now();
+			go(dx < 0 ? 1 : -1);
+		}
+	}
+
+	function onPointerCancel() {
+		drag = null;
+	}
+
+	function openFull(event, target) {
+		if (performance.now() - lastSwipe < 350) {
+			event?.preventDefault();
+			return;
+		}
+		index = target;
+		dialogOpen = true;
+		tick().then(() => dialogEl?.showModal());
+	}
+
+	function closeFull() {
+		dialogEl?.close();
+	}
 </script>
+
+{#snippet pageView(page, solutions)}
+	{@const layout = pageLayout(page.length)}
+	<div class="sheet-page">
+		<div class="page-grid" style="--cols: {layout.cols}; --rows: {layout.rows}">
+			{#each page as item, itemIndex (itemIndex)}
+				<div class="sheet-cell">
+					<Sheet
+						{title}
+						puzzle={item.puzzle}
+						gridMax={solutions ? solutionsGridMax(item.gridMax) : item.gridMax}
+						{compact}
+						variant={item.variant}
+						hint={solutions ? null : item.hint}
+						{solutions}
+						label={solutions ? 'Soluciones' : ''}
+					/>
+				</div>
+			{/each}
+		</div>
+	</div>
+{/snippet}
+
+{#snippet thumbView(slide, i)}
+	<span class="thumb-frame" aria-hidden="true">
+		<span
+			class="thumb-inner"
+			style="--sheet-width: {sheetWidth}px; width: {sheetWidth}px; height: {Math.round(
+				(sheetWidth * paper.h) / paper.w
+			)}px; transform: scale({thumbWidth / sheetWidth})"
+		>
+			{@render pageView(slide.page, slide.solutions)}
+		</span>
+	</span>
+	<span class="thumb-num" aria-hidden="true">{i + 1}</span>
+{/snippet}
 
 <section class="preview-wrap" aria-label="Vista previa">
 	<div class="preview-head">
@@ -71,51 +199,83 @@
 	</div>
 
 	<div class="preview">
-		{#if pages.length}
+		{#if slides.length}
 			<div
-				class="sheets"
-				style="--sheet-width: {sheetWidth}px; --paper-ratio: {paper.w} / {paper.h}"
+				class="slider"
+				bind:this={sliderEl}
+				role="group"
+				aria-roledescription="carrusel"
+				aria-label="Páginas de la vista previa"
+				style="--paper-ratio: {paper.w} / {paper.h}; --sheet-width: {sheetWidth}px"
 			>
-				{#each pages as page, pageIndex (pageIndex)}
-					{@const layout = pageLayout(page.length)}
-					<div class="sheet-page">
-						<div class="page-grid" style="--cols: {layout.cols}; --rows: {layout.rows}">
-							{#each page as item, index (index)}
-								<div class="sheet-cell">
-									<Sheet
-										{title}
-										puzzle={item.puzzle}
-										gridMax={item.gridMax}
-										{compact}
-										variant={item.variant}
-										hint={item.hint}
-									/>
-								</div>
-							{/each}
-						</div>
-					</div>
-				{/each}
-				{#if withAnswers}
-					{#each pages as page, pageIndex (pageIndex)}
-						{@const layout = pageLayout(page.length)}
-						<div class="sheet-page">
-							<div class="page-grid" style="--cols: {layout.cols}; --rows: {layout.rows}">
-								{#each page as item, index (index)}
-									<div class="sheet-cell">
-										<Sheet
-											{title}
-											puzzle={item.puzzle}
-											gridMax={solutionsGridMax(item.gridMax)}
-											{compact}
-											variant={item.variant}
-											solutions
-											label="Soluciones"
-										/>
-									</div>
-								{/each}
+				<div
+					class="stage"
+					role="group"
+					aria-label="Desliza para cambiar de página"
+					onpointerdown={onPointerDown}
+					onpointerup={onPointerUp}
+					onpointercancel={onPointerCancel}
+				>
+					<div class="track" style="transform: translateX(-{index * 100}%)">
+						{#each slides as slide, i (i)}
+							<div
+								class="slide"
+								aria-hidden={i !== index}
+								aria-label="Página {i + 1} de {slides.length}: {slideLabel(slide)}"
+							>
+								{@render pageView(slide.page, slide.solutions)}
+								<button
+									class="open"
+									type="button"
+									tabindex={i === index ? 0 : -1}
+									aria-label="Ampliar la página {i + 1} a pantalla completa"
+									onkeydown={onKey}
+									onclick={(event) => openFull(event, i)}
+								></button>
 							</div>
-						</div>
-					{/each}
+						{/each}
+					</div>
+					{#if slides.length > 1}
+						<button
+							class="nav prev"
+							type="button"
+							aria-label="Página anterior"
+							disabled={index === 0}
+							onkeydown={onKey}
+							onclick={() => go(-1)}>←</button
+						>
+						<button
+							class="nav next"
+							type="button"
+							aria-label="Página siguiente"
+							disabled={index === slides.length - 1}
+							onkeydown={onKey}
+							onclick={() => go(1)}>→</button
+						>
+					{/if}
+				</div>
+
+				<div class="bar">
+					<span class="count" aria-live="polite">{index + 1} de {slides.length}</span>
+					<span class="kind">{slideLabel(slides[index])}</span>
+				</div>
+
+				{#if slides.length > 1}
+					<div class="thumbs" aria-label="Miniaturas de las páginas">
+						{#each slides as slide, i (i)}
+							<button
+								class="thumb"
+								type="button"
+								data-index={i}
+								aria-current={i === index}
+								aria-label="Ir a la página {i + 1}: {slideLabel(slide)}"
+								onkeydown={onKey}
+								onclick={() => (index = i)}
+							>
+								{@render thumbView(slide, i)}
+							</button>
+						{/each}
+					</div>
 				{/if}
 			</div>
 		{:else}
@@ -145,6 +305,67 @@
 	</div>
 </section>
 
+<dialog
+	class="full"
+	bind:this={dialogEl}
+	aria-label="Vista previa a pantalla completa"
+	style="--paper-ratio: {paper.w} / {paper.h}; --ratio: {paper.w / paper.h}"
+	onkeydown={onKey}
+	onclose={() => (dialogOpen = false)}
+>
+	{#if dialogOpen && slides.length}
+		<div class="full-head">
+			<p class="full-meta">
+				<span class="count">{index + 1} de {slides.length}</span>
+				<span class="kind">{slideLabel(slides[index])}</span>
+			</p>
+			<button class="btn outline" type="button" onclick={closeFull}>Cerrar</button>
+		</div>
+
+		<div
+			class="full-stage"
+			role="group"
+			aria-label="Desliza para cambiar de página"
+			onpointerdown={onPointerDown}
+			onpointerup={onPointerUp}
+			onpointercancel={onPointerCancel}
+		>
+			{@render pageView(slides[index].page, slides[index].solutions)}
+			{#if slides.length > 1}
+				<button
+					class="nav prev"
+					type="button"
+					aria-label="Página anterior"
+					disabled={index === 0}
+					onclick={() => go(-1)}>←</button
+				>
+				<button
+					class="nav next"
+					type="button"
+					aria-label="Página siguiente"
+					disabled={index === slides.length - 1}
+					onclick={() => go(1)}>→</button
+				>
+			{/if}
+		</div>
+
+		<div class="thumbs full-thumbs" aria-label="Miniaturas de las páginas">
+			{#each slides as slide, i (i)}
+				<button
+					class="thumb"
+					type="button"
+					data-index={i}
+					aria-current={i === index}
+					aria-label="Ir a la página {i + 1}: {slideLabel(slide)}"
+					onclick={() => (index = i)}
+				>
+					{@render thumbView(slide, i)}
+				</button>
+			{/each}
+		</div>
+	{/if}
+</dialog>
+
 <style>
 	.preview-head {
 		display: flex;
@@ -167,20 +388,35 @@
 		background: var(--wash);
 		border-radius: 12px;
 	}
-	.sheets {
-		display: grid;
-		justify-items: center;
-		gap: 24px;
+	.slider {
+		outline-offset: 4px;
+	}
+	.stage {
+		position: relative;
+		overflow: hidden;
+		touch-action: pan-y;
+	}
+	.track {
+		display: flex;
+		transition: transform 0.3s ease;
+	}
+	.slide {
+		position: relative;
+		flex: 0 0 100%;
+		display: flex;
+		justify-content: center;
+		align-items: flex-start;
+		padding: 0 44px;
 	}
 	.sheet-page {
 		display: flex;
 		width: min(100%, var(--sheet-width, 520px));
-		margin-inline: auto;
 		aspect-ratio: var(--paper-ratio, 210 / 297);
 		padding: 4.5%;
 		background: #fff;
 		border: 1px solid var(--line);
 		border-radius: 2px;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
 	}
 	.page-grid {
 		display: grid;
@@ -197,6 +433,116 @@
 		min-width: 0;
 		min-height: 0;
 	}
+	.open {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		background: transparent;
+		border: 0;
+		border-radius: 2px;
+		cursor: zoom-in;
+	}
+	.nav {
+		position: absolute;
+		top: 50%;
+		z-index: 2;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 34px;
+		height: 34px;
+		margin-top: -17px;
+		padding: 0;
+		font-size: 18px;
+		line-height: 1;
+		color: var(--ink);
+		background: #fff;
+		border: 1px solid var(--line-strong);
+		border-radius: 50%;
+	}
+	.nav:disabled {
+		opacity: 0.3;
+		cursor: default;
+	}
+	.nav.prev {
+		left: 4px;
+	}
+	.nav.next {
+		right: 4px;
+	}
+	.bar {
+		display: flex;
+		align-items: baseline;
+		justify-content: center;
+		gap: 10px;
+		margin-top: 12px;
+		font-size: 13px;
+		color: var(--ink-56);
+		font-variant-numeric: tabular-nums;
+	}
+	.count {
+		font-weight: 600;
+		color: var(--ink);
+	}
+	.kind {
+		text-transform: lowercase;
+	}
+	.thumbs {
+		display: flex;
+		justify-content: safe center;
+		gap: 8px;
+		margin-top: 10px;
+		padding: 4px 2px 8px;
+		overflow-x: auto;
+		scrollbar-width: thin;
+	}
+	.thumb {
+		flex: 0 0 auto;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 4px;
+		padding: 4px;
+		background: none;
+		border: 1px solid transparent;
+		border-radius: 6px;
+	}
+	.thumb:hover {
+		background: var(--hover);
+	}
+	.thumb[aria-current='true'] {
+		border-color: var(--ink);
+		background: #fff;
+	}
+	.thumb-frame {
+		position: relative;
+		display: block;
+		width: 60px;
+		aspect-ratio: var(--paper-ratio, 210 / 297);
+		background: #fff;
+		border: 1px solid var(--line);
+		overflow: hidden;
+		pointer-events: none;
+	}
+	.thumb-inner {
+		position: absolute;
+		top: 0;
+		left: 0;
+		display: block;
+		transform-origin: top left;
+		pointer-events: none;
+	}
+	.thumb-num {
+		font-size: 11px;
+		color: var(--ink-56);
+		font-variant-numeric: tabular-nums;
+	}
+	.thumb[aria-current='true'] .thumb-num {
+		color: var(--ink);
+		font-weight: 600;
+	}
 	.empty {
 		margin: 0;
 		padding: 56px 24px;
@@ -207,6 +553,69 @@
 		border: 1px solid var(--line);
 		border-radius: 8px;
 	}
+
+	.full {
+		width: 100vw;
+		height: 100dvh;
+		max-width: none;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		color: var(--ink);
+		background: #fff;
+		border: 0;
+	}
+	.full[open] {
+		display: flex;
+		flex-direction: column;
+	}
+	.full::backdrop {
+		background: rgb(255 255 255 / 96%);
+	}
+	.full-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 12px 20px;
+		border-bottom: 1px solid var(--line);
+	}
+	.full-meta {
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+		margin: 0;
+		font-size: 14px;
+		color: var(--ink-56);
+	}
+	.full-stage {
+		position: relative;
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 12px 52px;
+		overflow: hidden;
+		container-type: size;
+		touch-action: pan-y;
+	}
+	.full-stage .sheet-page {
+		width: min(100cqw, calc(100cqh * var(--ratio, 0.707)));
+	}
+	.full-stage .nav.prev {
+		left: 10px;
+	}
+	.full-stage .nav.next {
+		right: 10px;
+	}
+	.full-thumbs {
+		flex: 0 0 auto;
+		margin-top: 0;
+		padding: 10px 20px 14px;
+		border-top: 1px solid var(--line);
+	}
+
 	@media (max-width: 980px) {
 		.preview {
 			padding: 16px;
@@ -217,18 +626,55 @@
 			align-items: center;
 			flex-wrap: wrap;
 		}
+		.slide {
+			padding: 0 38px;
+		}
+		.nav {
+			width: 28px;
+			height: 28px;
+			margin-top: -14px;
+		}
+		.full-head {
+			padding: 10px 12px;
+		}
+		.full-stage {
+			padding: 8px 44px;
+		}
+		.full-thumbs {
+			padding: 8px 12px 10px;
+		}
 	}
+
 	@media print {
-		.preview-head {
-			display: none;
+		.preview-head,
+		.bar,
+		.thumbs,
+		.nav,
+		.open,
+		.full {
+			display: none !important;
 		}
 		.preview {
 			padding: 0;
 			background: none;
 			border-radius: 0;
 		}
-		.sheets {
-			gap: 0;
+		.stage {
+			overflow: visible;
+			touch-action: auto;
+		}
+		.track {
+			display: block;
+			transform: none !important;
+			transition: none;
+		}
+		.slide {
+			display: block;
+			width: 100%;
+			padding: 0;
+		}
+		.slide + .slide {
+			break-before: page;
 		}
 		.sheet-page {
 			display: block;
@@ -238,6 +684,7 @@
 			background: none;
 			border: 0;
 			border-radius: 0;
+			box-shadow: none;
 		}
 		.page-grid {
 			height: auto;
@@ -247,12 +694,6 @@
 		}
 		.sheet-cell {
 			align-items: center;
-		}
-		.sheet-page + .sheet-page {
-			break-before: page;
-		}
-		.empty {
-			display: none;
 		}
 	}
 </style>

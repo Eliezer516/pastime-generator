@@ -15,10 +15,12 @@ test('el folleto alterna los cuatro tipos y empieza por el elegido', () => {
 	]);
 });
 
-test('el folleto admite de 1 a 12 páginas', () => {
+test('el folleto no tiene un máximo fijo de páginas', () => {
 	assert.equal(bookletKinds('sopa', 0).length, 1);
-	assert.equal(bookletKinds('sopa', 40).length, 12);
+	assert.equal(bookletKinds('sopa', 40).length, 40);
+	assert.equal(bookletKinds('sopa', 500).length, 500);
 	assert.equal(bookletKinds('sopa', '8').length, 8);
+	assert.equal(bookletKinds('sopa', Infinity).length, 1);
 });
 
 test('cuenta solo las páginas que necesitan palabras', () => {

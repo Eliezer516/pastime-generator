@@ -58,7 +58,7 @@
 </script>
 
 <section class="group">
-	<details>
+	<details open>
 		<summary>Crear palabras con IA</summary>
 		<form class="fields" onsubmit={createWithAI} aria-busy={busy}>
 			<div class="field">

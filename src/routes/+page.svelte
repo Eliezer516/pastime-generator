@@ -56,7 +56,10 @@
 
 	const words = $derived(cleanWords(wordsText));
 	const paper = $derived(Object.hasOwn(PAPERS, paperId) ? PAPERS[paperId] : PAPERS.a4);
-	const sheetCount = $derived(Math.min(12, Math.max(1, Math.round(Number(puzzleCount) || 1))));
+	const sheetCount = $derived.by(() => {
+		const wanted = Number(puzzleCount);
+		return Math.max(1, Math.round(Number.isFinite(wanted) ? wanted : 1));
+	});
 	const puzzleTotal = $derived(booklet ? sheetCount : sheetCount * perSheet);
 	const layout = $derived(pageLayout(perSheet));
 	const sudokuLevelLabel = $derived(
@@ -211,7 +214,7 @@
 					kakuroSize = saved.kakuroSize;
 				}
 				if (Number.isFinite(saved.puzzleCount)) {
-					puzzleCount = Math.min(12, Math.max(1, Math.round(saved.puzzleCount)));
+					puzzleCount = Math.max(1, Math.round(saved.puzzleCount));
 				}
 				if (PER_SHEET_OPTIONS.includes(saved.perSheet)) perSheet = saved.perSheet;
 				if (typeof saved.booklet === 'boolean') booklet = saved.booklet;

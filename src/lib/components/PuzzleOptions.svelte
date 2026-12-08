@@ -215,7 +215,6 @@
 				id="sheets"
 				type="number"
 				min="1"
-				max="12"
 				bind:value={puzzleCount}
 				onchange={() => (puzzleCount = sheetCount)}
 			/>
