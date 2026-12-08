@@ -23,6 +23,10 @@
 
 	const layout = $derived(pageLayout(perSheet));
 
+	// «Soluciones» añade una línea a la cabecera; se reduce un poco la cuadrícula
+	// para que la hoja de soluciones siga cabiendo en una sola página.
+	const solutionsGridMax = $derived(Math.max(12, gridMax - 4));
+
 	const pages = $derived.by(() => {
 		if (!puzzles?.length) return [];
 		const groups = [];
@@ -107,7 +111,7 @@
 										<Sheet
 											{title}
 											{puzzle}
-											{gridMax}
+											gridMax={solutionsGridMax}
 											{compact}
 											variant={variant}
 											solutions

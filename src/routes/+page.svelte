@@ -124,13 +124,15 @@
 				return round1(Math.max(20, Math.min(cellWidth, cellHeight - (small ? 12 : 17))));
 			}
 			const wordColumns = small ? 2 : 3;
-			const listLine = small ? 3.97 : 6.35;
+			const listLine = small ? 5.1 : 6.35;
 			const maxWords = puzzles?.length ? Math.max(...puzzles.map((puzzle) => puzzle.placed.length)) : 0;
 			const listRows = Math.ceil(Math.max(1, maxWords) / wordColumns);
 			const hintReserve = mode === 'crucigrama' && withHint ? (small ? 4 : 5) : 0;
-			const reserve = (small ? 16.2 : 23.2) + listRows * listLine + hintReserve;
+			const reserve = (small ? 19 : 23.2) + listRows * listLine + hintReserve;
 			const aspect =
-				mode === 'crucigrama' && puzzles?.[0] ? Math.min(1, puzzles[0].height / puzzles[0].width) : 1;
+				mode === 'crucigrama' && puzzles?.length
+					? Math.min(...puzzles.map((puzzle) => Math.min(1, puzzle.width / puzzle.height)))
+					: 1;
 			return round1(
 				Math.max(20, Math.min(cellWidth, Math.max(0, cellHeight - reserve) * aspect))
 			);

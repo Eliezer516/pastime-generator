@@ -32,26 +32,30 @@
 		</header>
 	{/if}
 
-	{#if variant === 'sudoku'}
-		<SudokuGrid puzzle={puzzle.puzzle} solution={puzzle.solution} {solutions} {gridMax} />
-	{:else if variant === 'kakuro'}
-		<KakuroGrid {puzzle} {solutions} {gridMax} />
-	{:else if variant === 'crucigrama'}
-		<CrosswordGrid {puzzle} {solutions} {hint} {gridMax} />
-	{:else}
-		<Grid grid={puzzle.grid} size={puzzle.size} answers={solved} dim={solutions} />
-	{/if}
+	<div class="board">
+		{#if variant === 'sudoku'}
+			<SudokuGrid puzzle={puzzle.puzzle} solution={puzzle.solution} {solutions} {gridMax} />
+		{:else if variant === 'kakuro'}
+			<KakuroGrid {puzzle} {solutions} {gridMax} />
+		{:else if variant === 'crucigrama'}
+			<CrosswordGrid {puzzle} {solutions} {hint} {gridMax} />
+		{:else}
+			<Grid grid={puzzle.grid} size={puzzle.size} answers={solved} dim={solutions} />
+		{/if}
 
-	{#if variant !== 'sudoku' && variant !== 'kakuro'}
-		<ul class="words" aria-label={variant === 'crucigrama' ? 'Palabras del crucigrama' : 'Palabras para buscar'}>
-			{#each words as word}<li>{word}</li>{/each}
-		</ul>
-	{/if}
+		{#if variant !== 'sudoku' && variant !== 'kakuro'}
+			<ul
+				class="words"
+				aria-label={variant === 'crucigrama' ? 'Palabras del crucigrama' : 'Palabras para buscar'}
+			>
+				{#each words as word}<li>{word}</li>{/each}
+			</ul>
+		{/if}
+	</div>
 </article>
 
 <style>
 	.sheet {
-		container-type: inline-size;
 		display: block;
 		width: 100%;
 		padding: 0;
@@ -60,6 +64,14 @@
 		font-size: 15px;
 	}
 	.sheet > * + * {
+		margin-top: 5%;
+	}
+	.board {
+		container-type: inline-size;
+		width: min(100%, max(var(--grid-max, 0mm), 76mm));
+		margin-inline: auto;
+	}
+	.board > * + * {
 		margin-top: 5%;
 	}
 	.head {
@@ -86,10 +98,8 @@
 		color: var(--ink-56);
 	}
 	.words {
-		margin: 0 auto;
+		margin: 0;
 		padding: 0;
-		width: 100%;
-		max-width: 100%;
 		list-style: none;
 		column-count: 2;
 		column-gap: 20px;
@@ -97,7 +107,7 @@
 		line-height: 1.75;
 		overflow-wrap: break-word;
 	}
-	@container (min-width: 380px) {
+	@container (min-width: 72mm) {
 		.words {
 			column-count: 3;
 		}
@@ -114,6 +124,9 @@
 		.sheet > * + * {
 			margin-top: 6mm;
 		}
+		.board > * + * {
+			margin-top: 6mm;
+		}
 		.title {
 			font-size: 18pt;
 		}
@@ -124,14 +137,20 @@
 			font-size: 8pt;
 		}
 		.words {
-			width: 100%;
-			margin-inline: auto;
-			column-count: 3;
-			column-gap: 6mm;
+			column-count: 2;
+			column-gap: 4mm;
 			font-size: 10pt;
 			line-height: 1.8;
 		}
+		@container (min-width: 72mm) {
+			.words {
+				column-count: 3;
+			}
+		}
 		.sheet.compact > * + * {
+			margin-top: 4mm;
+		}
+		.sheet.compact .board > * + * {
 			margin-top: 4mm;
 		}
 		.sheet.compact .title {
@@ -141,11 +160,15 @@
 			font-size: 7.5pt;
 		}
 		.sheet.compact .words {
-			width: 100%;
-			column-count: 3;
-			column-gap: 4mm;
+			column-count: 2;
+			column-gap: 3mm;
 			font-size: 9pt;
 			line-height: 1.6;
+		}
+		@container (min-width: 72mm) {
+			.sheet.compact .words {
+				column-count: 3;
+			}
 		}
 	}
 </style>
