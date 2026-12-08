@@ -5,47 +5,43 @@
 
 	let {
 		paper,
-		puzzles,
+		pages,
 		title,
-		gridMax,
 		compact,
 		variant,
 		withAnswers,
-		withHint,
 		puzzleTotal,
-		perSheet,
 		sheetWidth,
 		printable,
+		booklet = false,
+		wordPuzzleCount = 0,
 		sudokuLevelLabel,
 		kakuroSize,
 		onShuffle
 	} = $props();
 
-	const layout = $derived(pageLayout(perSheet));
+	const perSheet = $derived(pages.length ? pages[0].length : 1);
 
-	// «Soluciones» añade una línea a la cabecera; se reduce un poco la cuadrícula
-	// para que la hoja de soluciones siga cabiendo en una sola página.
-	const solutionsGridMax = $derived(Math.max(12, gridMax - 4));
-
-	const pages = $derived.by(() => {
-		if (!puzzles?.length) return [];
-		const groups = [];
-		for (let index = 0; index < puzzles.length; index += layout.count) {
-			groups.push(puzzles.slice(index, index + layout.count));
-		}
-		return groups;
-	});
+	const wordEntries = $derived(
+		pages.flat().filter((entry) => entry.variant === 'sopa' || entry.variant === 'crucigrama')
+	);
 
 	const perSheetWords = $derived.by(() => {
-		if (!puzzles) return '';
-		const counts = puzzles.map((puzzle) => puzzle.placed.length);
+		if (!wordEntries.length) return '';
+		const counts = wordEntries.map((entry) => entry.puzzle.placed.length);
 		const min = Math.min(...counts);
 		const max = Math.max(...counts);
-		if (puzzles.length === 1) return plural(counts[0], 'palabra', 'palabras');
+		if (wordEntries.length === 1) return plural(counts[0], 'palabra', 'palabras');
 		return min === max
 			? `${plural(min, 'palabra', 'palabras')} por ${puzzleNoun(variant)}`
 			: `${min}–${max} palabras por ${puzzleNoun(variant)}`;
 	});
+
+	function solutionsGridMax(gridMax) {
+		// «Soluciones» añade una línea a la cabecera; se reduce un poco la
+		// cuadrícula para que cada hoja de soluciones siga cabiendo en una página.
+		return Math.max(12, gridMax - 4);
+	}
 </script>
 
 <section class="preview-wrap" aria-label="Vista previa">
@@ -54,15 +50,19 @@
 			<h2>Vista previa</h2>
 			<p class="meta">
 				{paper.label} · {mm(paper.w)} × {mm(paper.h)} mm
-				{#if puzzles?.length}
-					· {plural(puzzleTotal, puzzleNoun(variant), puzzleNounPlural(variant))}
-					{#if perSheet > 1}· {perSheet} por hoja{/if}
-					{#if variant === 'sudoku'}
-						· {sudokuLevelLabel}
-					{:else if variant === 'kakuro'}
-						· {kakuroSize} × {kakuroSize}
+				{#if pages.length}
+					{#if booklet}
+						· {plural(pages.length, 'hoja', 'hojas')} · puzles variados
 					{:else}
-						· {perSheetWords}
+						· {plural(puzzleTotal, puzzleNoun(variant), puzzleNounPlural(variant))}
+						{#if perSheet > 1}· {perSheet} por hoja{/if}
+						{#if variant === 'sudoku'}
+							· {sudokuLevelLabel}
+						{:else if variant === 'kakuro'}
+							· {kakuroSize} × {kakuroSize}
+						{:else}
+							· {perSheetWords}
+						{/if}
 					{/if}
 				{/if}
 			</p>
@@ -77,22 +77,18 @@
 				style="--sheet-width: {sheetWidth}px; --paper-ratio: {paper.w} / {paper.h}"
 			>
 				{#each pages as page, pageIndex (pageIndex)}
+					{@const layout = pageLayout(page.length)}
 					<div class="sheet-page">
-						<div
-							class="page-grid"
-							style="--cols: {layout.cols}; --rows: {layout.rows}"
-						>
-							{#each page as puzzle, index (index)}
+						<div class="page-grid" style="--cols: {layout.cols}; --rows: {layout.rows}">
+							{#each page as item, index (index)}
 								<div class="sheet-cell">
 									<Sheet
 										{title}
-										{puzzle}
-										{gridMax}
+										puzzle={item.puzzle}
+										gridMax={item.gridMax}
 										{compact}
-										variant={variant}
-										hint={variant === 'crucigrama' && withHint
-											? (puzzle.placed[0] ?? null)
-											: null}
+										variant={item.variant}
+										hint={item.hint}
 									/>
 								</div>
 							{/each}
@@ -101,19 +97,17 @@
 				{/each}
 				{#if withAnswers}
 					{#each pages as page, pageIndex (pageIndex)}
+						{@const layout = pageLayout(page.length)}
 						<div class="sheet-page">
-							<div
-								class="page-grid"
-								style="--cols: {layout.cols}; --rows: {layout.rows}"
-							>
-								{#each page as puzzle, index (index)}
+							<div class="page-grid" style="--cols: {layout.cols}; --rows: {layout.rows}">
+								{#each page as item, index (index)}
 									<div class="sheet-cell">
 										<Sheet
 											{title}
-											{puzzle}
-											gridMax={solutionsGridMax}
+											puzzle={item.puzzle}
+											gridMax={solutionsGridMax(item.gridMax)}
 											{compact}
-											variant={variant}
+											variant={item.variant}
 											solutions
 											label="Soluciones"
 										/>
@@ -126,14 +120,25 @@
 			</div>
 		{:else}
 			<p class="empty">
-				{#if variant === 'sudoku'}
+				{#if booklet}
+					{#if wordPuzzleCount > 0}
+						El folleto necesita al menos
+						{plural(wordPuzzleCount, 'palabra', 'palabras')} para las páginas de sopas y
+						crucigramas. Añade más o reduce las hojas.
+					{:else}
+						Preparando el folleto…
+					{/if}
+				{:else if variant === 'sudoku'}
 					Preparando sudokus…
 				{:else if variant === 'kakuro'}
 					Preparando kakuros…
 				{:else if puzzleTotal > 1}
-					Con {plural(puzzleTotal, puzzleNoun(variant), puzzleNounPlural(variant))} necesitas al menos {puzzleTotal} palabras. Añade más o reduce la cantidad.
+					Con {plural(puzzleTotal, puzzleNoun(variant), puzzleNounPlural(variant))} necesitas al
+					menos {puzzleTotal} palabras. Añade más o reduce la cantidad.
 				{:else}
-					Añade al menos una palabra para generar {variant === 'crucigrama' ? 'el crucigrama' : 'la sopa'}.
+					Añade al menos una palabra para generar {variant === 'crucigrama'
+						? 'el crucigrama'
+						: 'la sopa'}.
 				{/if}
 			</p>
 		{/if}

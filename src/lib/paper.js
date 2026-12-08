@@ -1,3 +1,6 @@
+// Tamaños pequeños, pensados para folletos y cuadernillos.
+export const BOOKLET_PAPER_IDS = ['a5', 'a6', 'half-letter', 'quarter-letter'];
+
 export const PAPERS = {
 	a3: { label: 'A3', w: 297, h: 420 },
 	a4: { label: 'A4', w: 210, h: 297 },

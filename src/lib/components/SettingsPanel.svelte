@@ -14,6 +14,7 @@
 		manualSize = $bindable(),
 		puzzleCount = $bindable(),
 		perSheet = $bindable(1),
+		booklet = $bindable(false),
 		withAnswers = $bindable(),
 		withHint = $bindable(),
 		wordsText = $bindable(),
@@ -26,6 +27,7 @@
 		effectiveSize,
 		puzzleTotal,
 		sheetCount,
+		wordPuzzleCount,
 		words,
 		unplacedWords,
 		crowdedPaper,
@@ -46,6 +48,7 @@
 		bind:manualSize
 		bind:puzzleCount
 		bind:perSheet
+		bind:booklet
 		bind:withAnswers
 		bind:withHint
 		{effectiveSize}
@@ -53,12 +56,13 @@
 		{onModeChange}
 	/>
 
-	{#if mode !== 'sudoku' && mode !== 'kakuro'}
+	{#if booklet ? wordPuzzleCount > 0 : mode !== 'sudoku' && mode !== 'kakuro'}
 		<WordsEditor
 			bind:wordsText
 			{words}
 			{mode}
-			{puzzleTotal}
+			{booklet}
+			puzzleTotal={wordPuzzleCount}
 			{unplacedWords}
 			{crowdedPaper}
 			{paperLabel}
@@ -72,7 +76,8 @@
 			bind:theme
 			bind:count
 			{mode}
-			{puzzleTotal}
+			{booklet}
+			puzzleTotal={wordPuzzleCount}
 		/>
 	{/if}
 </aside>

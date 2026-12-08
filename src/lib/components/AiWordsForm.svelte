@@ -12,6 +12,7 @@
 		theme = $bindable(''),
 		count = $bindable(12),
 		mode,
+		booklet = false,
 		puzzleTotal
 	} = $props();
 
@@ -20,6 +21,11 @@
 	let status = $state('');
 
 	const total = $derived(Math.min(MAX_WORDS, Math.max(4, Number(count) || 12) * puzzleTotal));
+	const target = $derived(
+		booklet
+			? plural(puzzleTotal, 'puzle de palabras', 'puzles de palabras')
+			: plural(puzzleTotal, puzzleNoun(mode), puzzleNounPlural(mode))
+	);
 
 	function chooseProvider(id) {
 		provider = id;
@@ -39,9 +45,9 @@
 			const list = await generateWords({ baseUrl, model, apiKey, theme, count: total });
 			wordsText = list.join('\n');
 			if (list.length < puzzleTotal) {
-				status = `${plural(list.length, 'palabra añadida', 'palabras añadidas')}. La IA no dio palabras suficientes para ${plural(puzzleTotal, puzzleNoun(mode), puzzleNounPlural(mode))}; añade más o reduce la cantidad.`;
+				status = `${plural(list.length, 'palabra añadida', 'palabras añadidas')}. La IA no dio palabras suficientes para ${target}; añade más o reduce la cantidad.`;
 			} else {
-				status = `${plural(list.length, 'palabra añadida', 'palabras añadidas')}${puzzleTotal > 1 ? ` para ${plural(puzzleTotal, puzzleNoun(mode), puzzleNounPlural(mode))}` : ''}.`;
+				status = `${plural(list.length, 'palabra añadida', 'palabras añadidas')}${puzzleTotal > 1 ? ` para ${target}` : ''}.`;
 			}
 		} catch (problem) {
 			error = problem instanceof Error ? problem.message : 'No se pudieron generar las palabras.';
@@ -95,7 +101,9 @@
 					<input id="theme" bind:value={theme} placeholder="animales del mar" />
 				</div>
 				<div class="field">
-					<label for="count">Palabras por {puzzleNoun(mode)}</label>
+					<label for="count">
+						{booklet ? 'Palabras por puzle de palabras' : `Palabras por ${puzzleNoun(mode)}`}
+					</label>
 					<input
 						id="count"
 						type="number"
@@ -108,10 +116,7 @@
 				</div>
 			</div>
 
-			<p class="hint">
-				Se pedirán {total} palabras en total para
-				{plural(puzzleTotal, puzzleNoun(mode), puzzleNounPlural(mode))}.
-			</p>
+			<p class="hint">Se pedirán {total} palabras en total para {target}.</p>
 
 			<button class="btn outline block" type="submit" disabled={busy}>
 				{busy ? 'Creando…' : 'Crear palabras'}

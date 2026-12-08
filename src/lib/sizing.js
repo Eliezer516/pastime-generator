@@ -1,0 +1,70 @@
+import { pageLayout } from './layout.js';
+
+export function isCompactPaper(paper) {
+	return paper.w <= 110;
+}
+
+export function pageMarginFor(paper) {
+	return isCompactPaper(paper) ? 8 : 10;
+}
+
+function round1(value) {
+	return Math.round(value * 10) / 10;
+}
+
+function wordReserve(wordCount, compactPaper) {
+	const rows = Math.ceil(wordCount / 3);
+	return rows * (compactPaper ? 5.2 : 6.4) + (compactPaper ? 20 : 26) + 6;
+}
+
+// Calcula el ancho máximo de una cuadrícula para una hoja concreta.
+// En los folletos se llama una vez por tipo de puzle para que todas las
+// páginas de ese tipo compartan el mismo tamaño.
+export function gridMaxFor({ mode = 'sopa', puzzles = [], perSheet = 1, paper, withHint = false }) {
+	const layout = pageLayout(perSheet);
+	const compactPaper = isCompactPaper(paper);
+	const pageMargin = pageMarginFor(paper);
+	const innerWidth = paper.w - pageMargin * 2;
+	const innerHeight = paper.h - pageMargin * 2;
+	const list = Array.isArray(puzzles) ? puzzles : [];
+
+	if (perSheet > 1) {
+		const gap = compactPaper ? 3 : 4;
+		const cellWidth = (innerWidth - gap * (layout.cols - 1)) / layout.cols;
+		const cellHeight = (innerHeight - gap * (layout.rows - 1)) / layout.rows;
+		const small = cellWidth < 128;
+		if (mode === 'sudoku' || mode === 'kakuro') {
+			return round1(Math.max(20, Math.min(cellWidth, cellHeight - (small ? 12 : 17))));
+		}
+		const wordColumns = small ? 2 : 3;
+		const listLine = small ? 5.1 : 6.35;
+		const maxWords = list.length
+			? Math.max(...list.map((puzzle) => puzzle.placed?.length ?? 0))
+			: 0;
+		const listRows = Math.ceil(Math.max(1, maxWords) / wordColumns);
+		const hintReserve = mode === 'crucigrama' && withHint ? (small ? 4 : 5) : 0;
+		const reserve = (small ? 19 : 23.2) + listRows * listLine + hintReserve;
+		const aspect =
+			mode === 'crucigrama' && list.length
+				? Math.min(...list.map((puzzle) => Math.min(1, puzzle.width / puzzle.height)))
+				: 1;
+		return round1(
+			Math.max(20, Math.min(cellWidth, Math.max(0, cellHeight - reserve) * aspect))
+		);
+	}
+
+	if (mode === 'sudoku' || mode === 'kakuro') {
+		return round1(Math.min(innerWidth, innerHeight - (compactPaper ? 16 : 22)));
+	}
+	if (!list.length) {
+		return round1(Math.min(innerWidth, innerHeight - wordReserve(0, compactPaper)));
+	}
+	const limit = Math.min(
+		...list.map((puzzle) => {
+			const available = innerHeight - wordReserve(puzzle.placed?.length ?? 0, compactPaper);
+			const aspect = mode === 'crucigrama' ? puzzle.width / puzzle.height : 1;
+			return Math.min(innerWidth, available * aspect);
+		})
+	);
+	return round1(Math.max(40, limit));
+}

@@ -1,8 +1,15 @@
 <script>
-	import { PAPERS } from '#lib/paper.js';
+	import { BOOKLET_PAPER_IDS, PAPERS } from '#lib/paper.js';
 	import { SUDOKU_LEVELS } from '#lib/sudoku.js';
 	import { KAKURO_SIZES } from '#lib/kakuro.js';
-	import { mm, puzzleNoun, puzzleNounPlural } from '#lib/format.js';
+	import {
+		BOOKLET_TITLE,
+		defaultTitle,
+		isModeDefaultTitle,
+		mm,
+		puzzleNoun,
+		puzzleNounPlural
+	} from '#lib/format.js';
 	import { PER_SHEET_OPTIONS } from '#lib/layout.js';
 
 	const GRID_PRESETS = [8, 10, 12, 15, 18, 20, 24];
@@ -18,6 +25,7 @@
 		manualSize = $bindable(15),
 		puzzleCount = $bindable(1),
 		perSheet = $bindable(1),
+		booklet = $bindable(false),
 		withAnswers = $bindable(false),
 		withHint = $bindable(false),
 		effectiveSize,
@@ -25,9 +33,24 @@
 		onModeChange
 	} = $props();
 
+	const paperEntries = $derived(
+		Object.entries(PAPERS).filter(([id]) => !booklet || BOOKLET_PAPER_IDS.includes(id))
+	);
+
 	function toggleAuto(event) {
 		autoGrid = event.currentTarget.checked;
 		if (!autoGrid) manualSize = effectiveSize;
+	}
+
+	function toggleBooklet(event) {
+		booklet = event.currentTarget.checked;
+		if (booklet) {
+			perSheet = 1;
+			if (!BOOKLET_PAPER_IDS.includes(paperId)) paperId = 'a5';
+			if (isModeDefaultTitle(title)) title = BOOKLET_TITLE;
+		} else if (title === BOOKLET_TITLE) {
+			title = defaultTitle(mode);
+		}
 	}
 
 	function applySize(value) {
@@ -40,14 +63,19 @@
 	<h2>Hoja</h2>
 
 	<div class="field">
-		<label for="mode">Tipo de puzle</label>
+		<label for="mode">{booklet ? 'Primer puzle' : 'Tipo de puzle'}</label>
 		<select id="mode" value={mode} onchange={(event) => onModeChange(event.currentTarget.value)}>
 			<option value="sopa">Sopa de letras</option>
 			<option value="crucigrama">Crucigrama</option>
 			<option value="sudoku">Sudoku</option>
 			<option value="kakuro">Kakuro</option>
 		</select>
-		{#if mode === 'crucigrama'}
+		{#if booklet}
+			<p class="hint">
+				El folleto mezcla sopas, crucigramas, sudokus y kakuros, uno por página, empezando por
+				este tipo.
+			</p>
+		{:else if mode === 'crucigrama'}
 			<p class="hint">Solo palabras cruzadas, sin preguntas.</p>
 		{:else if mode === 'sudoku'}
 			<p class="hint">Cuadrícula de 9 × 9 con solución.</p>
@@ -56,22 +84,33 @@
 		{/if}
 	</div>
 
+	<label class="check">
+		<input type="checkbox" checked={booklet} onchange={toggleBooklet} />
+		Folleto variado
+	</label>
+	{#if booklet}
+		<p class="hint">
+			Cuadernillo de puzles variados en A5, A6, media carta o 1/4 de carta. Cada hoja lleva un
+			puzle.
+		</p>
+	{/if}
+
 	<div class="field">
 		<label for="title">Título</label>
 		<input id="title" bind:value={title} maxlength="60" />
 		<p class="hint">Opcional. Si lo dejas vacío, la hoja se imprime sin título.</p>
 	</div>
 
-	<div class="row" class:single={mode === 'crucigrama'}>
+	<div class="row" class:single={booklet || mode === 'crucigrama'}>
 		<div class="field">
-			<label for="paper">Tamaño</label>
+			<label for="paper">{booklet ? 'Tamaño del folleto' : 'Tamaño'}</label>
 			<select id="paper" bind:value={paperId}>
-				{#each Object.entries(PAPERS) as [id, size]}
+				{#each paperEntries as [id, size]}
 					<option value={id}>{size.label} · {mm(size.w)} × {mm(size.h)} mm</option>
 				{/each}
 			</select>
 		</div>
-		{#if mode === 'sopa'}
+		{#if !booklet && mode === 'sopa'}
 			<div class="field">
 				<label for="difficulty">Dificultad</label>
 				<select id="difficulty" bind:value={difficulty}>
@@ -80,7 +119,7 @@
 					<option value="dificil">Difícil</option>
 				</select>
 			</div>
-		{:else if mode === 'sudoku'}
+		{:else if !booklet && mode === 'sudoku'}
 			<div class="field">
 				<label for="sudoku-level">Dificultad</label>
 				<select id="sudoku-level" bind:value={sudokuLevel}>
@@ -89,7 +128,7 @@
 					{/each}
 				</select>
 			</div>
-		{:else if mode === 'kakuro'}
+		{:else if !booklet && mode === 'kakuro'}
 			<div class="field">
 				<label for="kakuro-size">Cuadrícula</label>
 				<select id="kakuro-size" bind:value={kakuroSize}>
@@ -101,7 +140,36 @@
 		{/if}
 	</div>
 
-	{#if mode === 'sopa'}
+	{#if booklet}
+		<div class="row">
+			<div class="field">
+				<label for="difficulty">Dificultad de sopas</label>
+				<select id="difficulty" bind:value={difficulty}>
+					<option value="facil">Fácil</option>
+					<option value="normal">Normal</option>
+					<option value="dificil">Difícil</option>
+				</select>
+			</div>
+			<div class="field">
+				<label for="sudoku-level">Dificultad de sudokus</label>
+				<select id="sudoku-level" bind:value={sudokuLevel}>
+					{#each SUDOKU_LEVELS as level}
+						<option value={level.id}>{level.label}</option>
+					{/each}
+				</select>
+			</div>
+		</div>
+		<div class="field">
+			<label for="kakuro-size">Cuadrícula de kakuros</label>
+			<select id="kakuro-size" bind:value={kakuroSize}>
+				{#each KAKURO_SIZES as size}
+					<option value={size.id}>{size.label}</option>
+				{/each}
+			</select>
+		</div>
+	{/if}
+
+	{#if !booklet && mode === 'sopa'}
 		<div class="field">
 			<div class="field-head">
 				<label for="grid">Cuadrícula</label>
@@ -136,11 +204,11 @@
 				Ajustar automáticamente
 			</label>
 		</div>
-	{:else if mode === 'crucigrama'}
+	{:else if !booklet && mode === 'crucigrama'}
 		<p class="hint">La cuadrícula se ajusta sola a las palabras de cada crucigrama.</p>
 	{/if}
 
-	<div class="row">
+	<div class="row" class:single={booklet}>
 		<div class="field">
 			<label for="sheets">Hojas</label>
 			<input
@@ -152,28 +220,33 @@
 				onchange={() => (puzzleCount = sheetCount)}
 			/>
 		</div>
-		<div class="field">
-			<label for="per-sheet">Puzles por hoja</label>
-			<select id="per-sheet" bind:value={perSheet}>
-				{#each PER_SHEET_OPTIONS as option}
-					<option value={option}>{option}</option>
-				{/each}
-			</select>
-		</div>
+		{#if !booklet}
+			<div class="field">
+				<label for="per-sheet">Puzles por hoja</label>
+				<select id="per-sheet" bind:value={perSheet}>
+					{#each PER_SHEET_OPTIONS as option}
+						<option value={option}>{option}</option>
+					{/each}
+				</select>
+			</div>
+		{/if}
 	</div>
 	<p class="hint">
-		{#if mode === 'sudoku' || mode === 'kakuro'}
+		{#if booklet}
+			Cuadernillo de {sheetCount} {sheetCount === 1 ? 'hoja' : 'hojas'}, con un puzle por página.
+			Las palabras se reparten entre las sopas y los crucigramas.
+		{:else if mode === 'sudoku' || mode === 'kakuro'}
 			Cada {puzzleNoun(mode)} se genera al momento y es distinto.
 		{:else}
 			Las palabras se reparten entre {mode === 'crucigrama' ? 'los crucigramas' : 'las sopas'},
 			sin repetir.
 		{/if}
-		{#if perSheet > 1}
+		{#if !booklet && perSheet > 1}
 			Cada hoja lleva {perSheet} {puzzleNounPlural(mode)}.
 		{/if}
 	</p>
 
-	{#if mode === 'crucigrama'}
+	{#if booklet || mode === 'crucigrama'}
 		<label class="check">
 			<input type="checkbox" bind:checked={withHint} />
 			Añadir una palabra como pista inicial

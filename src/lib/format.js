@@ -1,5 +1,7 @@
 export const MODES = ['sopa', 'crucigrama', 'sudoku', 'kakuro'];
 
+export const BOOKLET_TITLE = 'Folleto de puzles';
+
 const NOUNS = {
 	sopa: { singular: 'sopa', plural: 'sopas', title: 'Sopa de letras' },
 	crucigrama: { singular: 'crucigrama', plural: 'crucigramas', title: 'Crucigrama' },
@@ -29,4 +31,8 @@ export function sheetName(mode) {
 
 export function defaultTitle(mode) {
 	return sheetName(mode);
+}
+
+export function isModeDefaultTitle(value) {
+	return MODES.some((mode) => defaultTitle(mode) === value);
 }

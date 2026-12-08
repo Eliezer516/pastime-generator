@@ -1,6 +1,6 @@
 # Sopas de letras, crucigramas, sudokus y kakuros
 
-Generador de sopas de letras, crucigramas, sudokus y kakuros para imprimir. Para las sopas y los crucigramas, escribe tus propias palabras o pídelas a una IA; para los sudokus, elige la dificultad; para los kakuros, el tamaño. Elige el papel (A3, A4, A5, A6, Carta, Media carta, 1/4 de carta vertical o Legal) e imprime el puzle con o sin su hoja de soluciones.
+Generador de sopas de letras, crucigramas, sudokus y kakuros para imprimir. Para las sopas y los crucigramas, escribe tus propias palabras o pídelas a una IA; para los sudokus, elige la dificultad; para los kakuros, el tamaño. Elige el papel (A3, A4, A5, A6, Carta, Media carta, 1/4 de carta vertical o Legal) e imprime el puzle con o sin su hoja de soluciones. También puedes crear **folletos variados** y cuadernillos de varias hojas en los tamaños pequeños.
 
 ## Desarrollo
 
@@ -23,6 +23,8 @@ pnpm build
 - En las sopas de letras, la cuadrícula se ajusta sola al número de palabras. También puedes fijarla con los tamaños rápidos (8, 10, 12, 15, 18, 20, 24) o escribir uno propio entre 8 y 24.
 - En los crucigramas no hay tamaños de cuadrícula: la disposición se calcula automáticamente según las palabras de cada hoja.
 - En **Hojas** eliges cuántas páginas se generan y en **Puzles por hoja** cuántos se colocan en cada una (1, 2 o 4, en una cuadrícula automática). La cantidad total de puzles es la multiplicación de ambos valores.
+- Con **Folleto variado** se crea un cuadernillo de 1 a 12 hojas con un puzle por página. Los tipos se alternan en orden (sopa, crucigrama, sudoku y kakuro) empezando por el **Primer puzle** elegido, y las soluciones se añaden al final. Los folletos usan A5, A6, media carta o 1/4 de carta vertical.
+- En los folletos, las palabras se reparten solo entre las páginas de sopas y crucigramas. Cada una admite hasta 30 palabras.
 - En sopas y crucigramas, las palabras se reparten entre todos los puzles sin repetir ninguna: cada puzle usa un subconjunto distinto. Cada puzle admite hasta 30 palabras, con un máximo de 360 en total.
 - En sudokus y kakuros, cada puzle se genera al momento y es distinto; no se usan palabras.
 - **Imprimir** abre el diálogo del navegador. Elige «Guardar como PDF» para obtener el archivo. El contenido se centra en la hoja impresa.
