@@ -23,7 +23,7 @@ pnpm build
 - En las sopas de letras, la cuadrícula se ajusta sola al número de palabras. También puedes fijarla con los tamaños rápidos (8, 10, 12, 15, 18, 20, 24) o escribir uno propio entre 8 y 24.
 - En los crucigramas no hay tamaños de cuadrícula: la disposición se calcula automáticamente según las palabras de cada hoja.
 - En **Hojas** eliges cuántas páginas se generan y en **Puzles por hoja** cuántos se colocan en cada una (1, 2 o 4, en una cuadrícula automática). La cantidad total de puzles es la multiplicación de ambos valores.
-- Con **Folleto variado** se crea un cuadernillo con las hojas que quieras y un puzle por página. Los tipos se alternan en orden (sopa, crucigrama, sudoku y kakuro) empezando por el **Primer puzle** elegido, y las soluciones se añaden al final. Los folletos usan A5, A6, media carta o 1/4 de carta vertical.
+- En **Tipo de puzle** puedes elegir **Folleto variado** para crear un cuadernillo con las hojas que quieras y un puzle por página. Después elige el **Primer puzle**; los tipos se alternan en orden (sopa, crucigrama, sudoku y kakuro) y las soluciones se añaden al final. Los folletos usan A5, A6, media carta o 1/4 de carta vertical.
 - En los folletos, las palabras se reparten solo entre las páginas de sopas y crucigramas. Cada una admite hasta 30 palabras.
 - En sopas y crucigramas, las palabras se reparten entre todos los puzles sin repetir ninguna: cada puzle usa un subconjunto distinto. Cada puzle admite hasta 30 palabras, con un máximo de 360 en total.
 - En sudokus y kakuros, cada puzle se genera al momento y es distinto; no se usan palabras.

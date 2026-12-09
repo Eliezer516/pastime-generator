@@ -4,11 +4,13 @@
 	import { KAKURO_SIZES } from '#lib/kakuro.js';
 	import {
 		BOOKLET_TITLE,
+		MODES,
 		defaultTitle,
 		isModeDefaultTitle,
 		mm,
 		puzzleNoun,
-		puzzleNounPlural
+		puzzleNounPlural,
+		sheetName
 	} from '#lib/format.js';
 	import { PER_SHEET_OPTIONS } from '#lib/layout.js';
 
@@ -42,15 +44,25 @@
 		if (!autoGrid) manualSize = effectiveSize;
 	}
 
-	function toggleBooklet(event) {
-		booklet = event.currentTarget.checked;
-		if (booklet) {
-			perSheet = 1;
-			if (!BOOKLET_PAPER_IDS.includes(paperId)) paperId = 'a5';
-			if (isModeDefaultTitle(title)) title = BOOKLET_TITLE;
-		} else if (title === BOOKLET_TITLE) {
-			title = defaultTitle(mode);
+	function enableBooklet() {
+		booklet = true;
+		perSheet = 1;
+		if (!BOOKLET_PAPER_IDS.includes(paperId)) paperId = 'a5';
+		if (isModeDefaultTitle(title)) title = BOOKLET_TITLE;
+	}
+
+	function disableBooklet() {
+		booklet = false;
+		if (title === BOOKLET_TITLE) title = defaultTitle(mode);
+	}
+
+	function chooseType(value) {
+		if (value === 'folleto') {
+			if (!booklet) enableBooklet();
+			return;
 		}
+		if (booklet) disableBooklet();
+		onModeChange(value);
 	}
 
 	function applySize(value) {
@@ -63,17 +75,21 @@
 	<h2>Hoja</h2>
 
 	<div class="field">
-		<label for="mode">{booklet ? 'Primer puzle' : 'Tipo de puzle'}</label>
-		<select id="mode" value={mode} onchange={(event) => onModeChange(event.currentTarget.value)}>
-			<option value="sopa">Sopa de letras</option>
-			<option value="crucigrama">Crucigrama</option>
-			<option value="sudoku">Sudoku</option>
-			<option value="kakuro">Kakuro</option>
+		<label for="mode">Tipo de puzle</label>
+		<select
+			id="mode"
+			value={booklet ? 'folleto' : mode}
+			onchange={(event) => chooseType(event.currentTarget.value)}
+		>
+			{#each MODES as type}
+				<option value={type}>{sheetName(type)}</option>
+			{/each}
+			<option value="folleto">Folleto variado</option>
 		</select>
 		{#if booklet}
 			<p class="hint">
-				El folleto mezcla sopas, crucigramas, sudokus y kakuros, uno por página, empezando por
-				este tipo.
+				Cuadernillo de puzles variados en A5, A6, media carta o 1/4 de carta. Cada hoja lleva un
+				puzle.
 			</p>
 		{:else if mode === 'crucigrama'}
 			<p class="hint">Solo palabras cruzadas, sin preguntas.</p>
@@ -84,15 +100,23 @@
 		{/if}
 	</div>
 
-	<label class="check">
-		<input type="checkbox" checked={booklet} onchange={toggleBooklet} />
-		Folleto variado
-	</label>
 	{#if booklet}
-		<p class="hint">
-			Cuadernillo de puzles variados en A5, A6, media carta o 1/4 de carta. Cada hoja lleva un
-			puzle.
-		</p>
+		<div class="field">
+			<label for="booklet-start">Primer puzle</label>
+			<select
+				id="booklet-start"
+				value={mode}
+				onchange={(event) => onModeChange(event.currentTarget.value)}
+			>
+				{#each MODES as type}
+					<option value={type}>{sheetName(type)}</option>
+				{/each}
+			</select>
+			<p class="hint">
+				El folleto mezcla sopas, crucigramas, sudokus y kakuros, uno por página, empezando por
+				este tipo.
+			</p>
+		</div>
 	{/if}
 
 	<div class="field">
