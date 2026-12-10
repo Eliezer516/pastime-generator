@@ -1,4 +1,4 @@
-export const MODES = ['sopa', 'crucigrama', 'sudoku', 'kakuro'];
+export const MODES = ['sopa', 'crucigrama', 'sudoku', 'kakuro', 'laberinto'];
 
 export const BOOKLET_TITLE = 'Folleto de puzles';
 
@@ -6,7 +6,8 @@ const NOUNS = {
 	sopa: { singular: 'sopa', plural: 'sopas', title: 'Sopa de letras' },
 	crucigrama: { singular: 'crucigrama', plural: 'crucigramas', title: 'Crucigrama' },
 	sudoku: { singular: 'sudoku', plural: 'sudokus', title: 'Sudoku' },
-	kakuro: { singular: 'kakuro', plural: 'kakuros', title: 'Kakuro' }
+	kakuro: { singular: 'kakuro', plural: 'kakuros', title: 'Kakuro' },
+	laberinto: { singular: 'laberinto', plural: 'laberintos', title: 'Laberinto' }
 };
 
 export function mm(value) {

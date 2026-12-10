@@ -18,6 +18,8 @@
 		wordPuzzleCount = 0,
 		sudokuLevelLabel,
 		kakuroSize,
+		mazeSize,
+		mazeLevelLabel,
 		onShuffle
 	} = $props();
 
@@ -188,6 +190,8 @@
 							· {sudokuLevelLabel}
 						{:else if variant === 'kakuro'}
 							· {kakuroSize} × {kakuroSize}
+						{:else if variant === 'laberinto'}
+							· {mazeSize} × {mazeSize} · {mazeLevelLabel}
 						{:else}
 							· {perSheetWords}
 						{/if}
@@ -292,6 +296,8 @@
 					Preparando sudokus…
 				{:else if variant === 'kakuro'}
 					Preparando kakuros…
+				{:else if variant === 'laberinto'}
+					Preparando laberintos…
 				{:else if puzzleTotal > 1}
 					Con {plural(puzzleTotal, puzzleNoun(variant), puzzleNounPlural(variant))} necesitas al
 					menos {puzzleTotal} palabras. Añade más o reduce la cantidad.

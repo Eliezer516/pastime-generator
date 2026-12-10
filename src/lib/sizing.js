@@ -33,7 +33,7 @@ export function gridMaxFor({ mode = 'sopa', puzzles = [], perSheet = 1, paper, w
 		const cellWidth = (innerWidth - gap * (layout.cols - 1)) / layout.cols;
 		const cellHeight = (innerHeight - gap * (layout.rows - 1)) / layout.rows;
 		const small = cellWidth < 128;
-		if (mode === 'sudoku' || mode === 'kakuro') {
+		if (mode === 'sudoku' || mode === 'kakuro' || mode === 'laberinto') {
 			return round1(Math.max(20, Math.min(cellWidth, cellHeight - (small ? 12 : 17))));
 		}
 		const wordColumns = small ? 2 : 3;
@@ -53,7 +53,7 @@ export function gridMaxFor({ mode = 'sopa', puzzles = [], perSheet = 1, paper, w
 		);
 	}
 
-	if (mode === 'sudoku' || mode === 'kakuro') {
+	if (mode === 'sudoku' || mode === 'kakuro' || mode === 'laberinto') {
 		return round1(Math.min(innerWidth, innerHeight - (compactPaper ? 16 : 22)));
 	}
 	if (!list.length) {

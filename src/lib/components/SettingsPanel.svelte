@@ -2,6 +2,7 @@
 	import PuzzleOptions from './PuzzleOptions.svelte';
 	import WordsEditor from './WordsEditor.svelte';
 	import AiWordsForm from './AiWordsForm.svelte';
+	import { isWordMode } from '#lib/booklet.js';
 
 	let {
 		title = $bindable(),
@@ -10,6 +11,8 @@
 		difficulty = $bindable(),
 		sudokuLevel = $bindable(),
 		kakuroSize = $bindable(),
+		mazeSize = $bindable(),
+		mazeLevel = $bindable(),
 		autoGrid = $bindable(),
 		manualSize = $bindable(),
 		puzzleCount = $bindable(),
@@ -35,7 +38,7 @@
 		onModeChange
 	} = $props();
 
-	const hasAI = $derived(booklet ? wordPuzzleCount > 0 : mode !== 'sudoku' && mode !== 'kakuro');
+	const hasAI = $derived(booklet ? wordPuzzleCount > 0 : isWordMode(mode));
 	const TABS = [
 		{ id: 'ajustes', label: 'Configuración' },
 		{ id: 'ia', label: 'Palabras con IA' }
@@ -101,6 +104,8 @@
 			bind:difficulty
 			bind:sudokuLevel
 			bind:kakuroSize
+			bind:mazeSize
+			bind:mazeLevel
 			bind:autoGrid
 			bind:manualSize
 			bind:puzzleCount

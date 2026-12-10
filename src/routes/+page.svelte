@@ -8,6 +8,7 @@
 	import { makeCrossword } from '#lib/crossword.js';
 	import { makeSudoku, SUDOKU_LEVELS } from '#lib/sudoku.js';
 	import { makeKakuro, KAKURO_SIZES } from '#lib/kakuro.js';
+	import { makeMaze, MAZE_LEVELS, MAZE_SIZES } from '#lib/maze.js';
 	import { autoSize, cleanWords, makePuzzle, splitWords, WORDS_PER_SHEET } from '#lib/wordsearch.js';
 	import { MODES, defaultTitle } from '#lib/format.js';
 	import { PER_SHEET_OPTIONS, pageLayout } from '#lib/layout.js';
@@ -38,6 +39,8 @@
 	let difficulty = $state('normal');
 	let sudokuLevel = $state('easy');
 	let kakuroSize = $state(10);
+	let mazeSize = $state(12);
+	let mazeLevel = $state('medio');
 	let puzzleCount = $state(1);
 	let perSheet = $state(1);
 	let booklet = $state(false);
@@ -65,6 +68,9 @@
 	const sudokuLevelLabel = $derived(
 		SUDOKU_LEVELS.find((level) => level.id === sudokuLevel)?.label ?? 'Fácil'
 	);
+	const mazeLevelLabel = $derived(
+		MAZE_LEVELS.find((level) => level.id === mazeLevel)?.label ?? 'Medio'
+	);
 	const sudokuPuzzles = $derived(
 		mode === 'sudoku' && !booklet && ready
 			? generateSudokus(puzzleTotal, sudokuLevel, seed)
@@ -74,6 +80,13 @@
 		mode === 'kakuro' && !booklet && ready
 			? Array.from({ length: puzzleTotal }, (_, index) =>
 					makeKakuro(kakuroSize, seed + index * 7919)
+				)
+			: []
+	);
+	const mazePuzzles = $derived(
+		mode === 'laberinto' && !booklet && ready
+			? Array.from({ length: puzzleTotal }, (_, index) =>
+					makeMaze(mazeSize, mazeLevel, seed + index * 7919)
 				)
 			: []
 	);
@@ -101,6 +114,9 @@
 			const puzzleSeed = seed + index * 7919;
 			if (kind === 'sudoku') return { variant: kind, puzzle: makeSudoku(sudokuLevel) };
 			if (kind === 'kakuro') return { variant: kind, puzzle: makeKakuro(kakuroSize, puzzleSeed) };
+			if (kind === 'laberinto') {
+				return { variant: kind, puzzle: makeMaze(mazeSize, mazeLevel, puzzleSeed) };
+			}
 			const bucket = buckets[wordIndex++] ?? [];
 			if (kind === 'crucigrama') {
 				return {
@@ -115,7 +131,13 @@
 		});
 	});
 	const sheetPuzzles = $derived(
-		mode === 'sudoku' ? sudokuPuzzles : mode === 'kakuro' ? kakuroPuzzles : puzzles
+		mode === 'sudoku'
+			? sudokuPuzzles
+			: mode === 'kakuro'
+				? kakuroPuzzles
+				: mode === 'laberinto'
+					? mazePuzzles
+					: puzzles
 	);
 	const printable = $derived.by(() => {
 		if (booklet) {
@@ -125,12 +147,14 @@
 					(entry) =>
 						entry.variant === 'sudoku' ||
 						entry.variant === 'kakuro' ||
+						entry.variant === 'laberinto' ||
 						entry.puzzle.placed.length > 0
 				)
 			);
 		}
 		if (mode === 'sudoku') return sudokuPuzzles.length > 0;
 		if (mode === 'kakuro') return kakuroPuzzles.length > 0;
+		if (mode === 'laberinto') return mazePuzzles.length > 0;
 		return puzzles?.some((puzzle) => puzzle.placed.length) ?? false;
 	});
 	const unplacedWords = $derived(
@@ -213,6 +237,12 @@
 				if (KAKURO_SIZES.some((size) => size.id === saved.kakuroSize)) {
 					kakuroSize = saved.kakuroSize;
 				}
+				if (MAZE_SIZES.some((size) => size.id === saved.mazeSize)) {
+					mazeSize = saved.mazeSize;
+				}
+				if (MAZE_LEVELS.some((level) => level.id === saved.mazeLevel)) {
+					mazeLevel = saved.mazeLevel;
+				}
 				if (Number.isFinite(saved.puzzleCount)) {
 					puzzleCount = Math.max(1, Math.round(saved.puzzleCount));
 				}
@@ -259,6 +289,8 @@
 					difficulty,
 					sudokuLevel,
 					kakuroSize,
+					mazeSize,
+					mazeLevel,
 					puzzleCount,
 					perSheet,
 					booklet,
@@ -299,10 +331,10 @@
 </script>
 
 <svelte:head>
-	<title>Sopas de letras, crucigramas, sudokus y kakuros — generador para imprimir</title>
+	<title>Sopas de letras, crucigramas, sudokus, kakuros y laberintos — generador para imprimir</title>
 	<meta
 		name="description"
-		content="Genera sopas de letras, crucigramas, sudokus y kakuros con tus propias palabras o con IA. Elige A3, A4, A5, A6, Carta, Media carta, 1/4 de carta vertical o Legal, crea folletos variados e imprime con o sin soluciones."
+		content="Genera sopas de letras, crucigramas, sudokus, kakuros y laberintos con tus propias palabras o con IA. Elige A3, A4, A5, A6, Carta, Media carta, 1/4 de carta vertical o Legal, crea folletos variados e imprime con o sin soluciones."
 	/>
 </svelte:head>
 
@@ -317,6 +349,8 @@
 			bind:difficulty
 			bind:sudokuLevel
 			bind:kakuroSize
+			bind:mazeSize
+			bind:mazeLevel
 			bind:autoGrid
 			bind:manualSize
 			bind:puzzleCount
@@ -356,6 +390,8 @@
 			wordPuzzleCount={wordPageCount}
 			{sudokuLevelLabel}
 			{kakuroSize}
+			{mazeSize}
+			{mazeLevelLabel}
 			onShuffle={shuffle}
 		/>
 	</main>

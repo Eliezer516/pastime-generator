@@ -4,7 +4,7 @@
 
 <header class="app-header">
 	<div>
-		<h1>Sopas de letras, crucigramas, sudokus y kakuros</h1>
+		<h1>Sopas de letras, crucigramas, sudokus, kakuros y laberintos</h1>
 		<p class="tagline">Puzles listos para imprimir</p>
 	</div>
 	<button class="btn primary" onclick={onPrint} disabled={!printable}>Imprimir</button>
@@ -38,6 +38,9 @@
 		}
 	}
 	@media (max-width: 520px) {
+		h1 {
+			font-size: 16px;
+		}
 		.tagline {
 			display: none;
 		}

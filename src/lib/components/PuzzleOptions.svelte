@@ -2,6 +2,7 @@
 	import { BOOKLET_PAPER_IDS, PAPERS } from '#lib/paper.js';
 	import { SUDOKU_LEVELS } from '#lib/sudoku.js';
 	import { KAKURO_SIZES } from '#lib/kakuro.js';
+	import { MAZE_LEVELS, MAZE_SIZES } from '#lib/maze.js';
 	import {
 		BOOKLET_TITLE,
 		MODES,
@@ -23,6 +24,8 @@
 		difficulty = $bindable('normal'),
 		sudokuLevel = $bindable('easy'),
 		kakuroSize = $bindable(10),
+		mazeSize = $bindable(12),
+		mazeLevel = $bindable('medio'),
 		autoGrid = $bindable(true),
 		manualSize = $bindable(15),
 		puzzleCount = $bindable(1),
@@ -97,6 +100,8 @@
 			<p class="hint">Cuadrícula de 9 × 9 con solución.</p>
 		{:else if mode === 'kakuro'}
 			<p class="hint">Sumas en filas y columnas sin repetir del 1 al 9.</p>
+		{:else if mode === 'laberinto'}
+			<p class="hint">Entrada arriba a la izquierda y salida abajo a la derecha.</p>
 		{/if}
 	</div>
 
@@ -113,8 +118,8 @@
 				{/each}
 			</select>
 			<p class="hint">
-				El folleto mezcla sopas, crucigramas, sudokus y kakuros, uno por página, empezando por
-				este tipo.
+				El folleto mezcla sopas, crucigramas, sudokus, kakuros y laberintos, uno por página,
+				empezando por este tipo.
 			</p>
 		</div>
 	{/if}
@@ -161,6 +166,15 @@
 					{/each}
 				</select>
 			</div>
+		{:else if !booklet && mode === 'laberinto'}
+			<div class="field">
+				<label for="maze-level">Dificultad</label>
+				<select id="maze-level" bind:value={mazeLevel}>
+					{#each MAZE_LEVELS as level}
+						<option value={level.id}>{level.label}</option>
+					{/each}
+				</select>
+			</div>
 		{/if}
 	</div>
 
@@ -190,6 +204,24 @@
 					<option value={size.id}>{size.label}</option>
 				{/each}
 			</select>
+		</div>
+		<div class="row">
+			<div class="field">
+				<label for="maze-level">Dificultad de laberintos</label>
+				<select id="maze-level" bind:value={mazeLevel}>
+					{#each MAZE_LEVELS as level}
+						<option value={level.id}>{level.label}</option>
+					{/each}
+				</select>
+			</div>
+			<div class="field">
+				<label for="maze-size">Cuadrícula de laberintos</label>
+				<select id="maze-size" bind:value={mazeSize}>
+					{#each MAZE_SIZES as size}
+						<option value={size.id}>{size.label}</option>
+					{/each}
+				</select>
+			</div>
 		</div>
 	{/if}
 
@@ -230,6 +262,15 @@
 		</div>
 	{:else if !booklet && mode === 'crucigrama'}
 		<p class="hint">La cuadrícula se ajusta sola a las palabras de cada crucigrama.</p>
+	{:else if !booklet && mode === 'laberinto'}
+		<div class="field">
+			<label for="maze-size">Cuadrícula</label>
+			<select id="maze-size" bind:value={mazeSize}>
+				{#each MAZE_SIZES as size}
+					<option value={size.id}>{size.label}</option>
+				{/each}
+			</select>
+		</div>
 	{/if}
 
 	<div class="row" class:single={booklet}>
@@ -258,7 +299,7 @@
 		{#if booklet}
 			Cuadernillo de {sheetCount} {sheetCount === 1 ? 'hoja' : 'hojas'}, con un puzle por página.
 			Las palabras se reparten entre las sopas y los crucigramas.
-		{:else if mode === 'sudoku' || mode === 'kakuro'}
+		{:else if mode === 'sudoku' || mode === 'kakuro' || mode === 'laberinto'}
 			Cada {puzzleNoun(mode)} se genera al momento y es distinto.
 		{:else}
 			Las palabras se reparten entre {mode === 'crucigrama' ? 'los crucigramas' : 'las sopas'},
