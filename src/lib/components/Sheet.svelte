@@ -3,6 +3,7 @@
 	import CrosswordGrid from './CrosswordGrid.svelte';
 	import SudokuGrid from './SudokuGrid.svelte';
 	import KakuroGrid from './KakuroGrid.svelte';
+	import CalcudokuGrid from './CalcudokuGrid.svelte';
 	import MazeGrid from './MazeGrid.svelte';
 	import { answerCells } from '#lib/wordsearch.js';
 
@@ -18,9 +19,9 @@
 	} = $props();
 
 	const words = $derived(
-		variant === 'sudoku' || variant === 'kakuro' || variant === 'laberinto'
-			? []
-			: [...puzzle.placed].map((placement) => placement.word).sort((a, b) => a.localeCompare(b, 'es'))
+		variant === 'sopa' || variant === 'crucigrama'
+			? [...puzzle.placed].map((placement) => placement.word).sort((a, b) => a.localeCompare(b, 'es'))
+			: []
 	);
 	const solved = $derived(solutions && variant === 'sopa' ? answerCells(puzzle) : null);
 </script>
@@ -38,6 +39,8 @@
 			<SudokuGrid puzzle={puzzle.puzzle} solution={puzzle.solution} {solutions} {gridMax} />
 		{:else if variant === 'kakuro'}
 			<KakuroGrid {puzzle} {solutions} {gridMax} />
+		{:else if variant === 'calcudoku'}
+			<CalcudokuGrid {puzzle} {solutions} {gridMax} />
 		{:else if variant === 'laberinto'}
 			<MazeGrid {puzzle} {solutions} {gridMax} />
 		{:else if variant === 'crucigrama'}
@@ -46,7 +49,7 @@
 			<Grid grid={puzzle.grid} size={puzzle.size} answers={solved} dim={solutions} />
 		{/if}
 
-		{#if variant !== 'sudoku' && variant !== 'kakuro' && variant !== 'laberinto'}
+		{#if variant === 'sopa' || variant === 'crucigrama'}
 			<ul
 				class="words"
 				aria-label={variant === 'crucigrama' ? 'Palabras del crucigrama' : 'Palabras para buscar'}

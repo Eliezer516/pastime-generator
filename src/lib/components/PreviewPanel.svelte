@@ -18,6 +18,8 @@
 		wordPuzzleCount = 0,
 		sudokuLevelLabel,
 		kakuroSize,
+		calcudokuSize,
+		calcudokuLevelLabel,
 		mazeSize,
 		mazeLevelLabel,
 		onShuffle
@@ -190,6 +192,8 @@
 							· {sudokuLevelLabel}
 						{:else if variant === 'kakuro'}
 							· {kakuroSize} × {kakuroSize}
+						{:else if variant === 'calcudoku'}
+							· {calcudokuSize} × {calcudokuSize} · {calcudokuLevelLabel}
 						{:else if variant === 'laberinto'}
 							· {mazeSize} × {mazeSize} · {mazeLevelLabel}
 						{:else}
@@ -296,6 +300,8 @@
 					Preparando sudokus…
 				{:else if variant === 'kakuro'}
 					Preparando kakuros…
+				{:else if variant === 'calcudoku'}
+					Preparando calcudokus…
 				{:else if variant === 'laberinto'}
 					Preparando laberintos…
 				{:else if puzzleTotal > 1}

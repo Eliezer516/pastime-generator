@@ -1,6 +1,6 @@
-# Sopas de letras, crucigramas, sudokus, kakuros y laberintos
+# Sopas de letras, crucigramas, sudokus, kakuros, calcudokus y laberintos
 
-Generador de sopas de letras, crucigramas, sudokus, kakuros y laberintos para imprimir. Para las sopas y los crucigramas, escribe tus propias palabras o pídelas a una IA; para los sudokus, elige la dificultad; para los kakuros, el tamaño; y para los laberintos, el tamaño y la dificultad. Elige el papel (A3, A4, A5, A6, Carta, Media carta, 1/4 de carta vertical o Legal) e imprime el puzle con o sin su hoja de soluciones. También puedes crear **folletos variados** y cuadernillos de varias hojas en los tamaños pequeños.
+Generador de sopas de letras, crucigramas, sudokus, kakuros, calcudokus y laberintos para imprimir. Para las sopas y los crucigramas, escribe tus propias palabras o pídelas a una IA; para los sudokus, elige la dificultad; para los kakuros, el tamaño; para los calcudokus, el tamaño y la dificultad; y para los laberintos, el tamaño y la dificultad. Elige el papel (A3, A4, A5, A6, Carta, Media carta, 1/4 de carta vertical o Legal) e imprime el puzle con o sin su hoja de soluciones. También puedes crear **folletos variados** y cuadernillos de varias hojas en los tamaños pequeños.
 
 ## Desarrollo
 
@@ -13,21 +13,22 @@ pnpm build
 
 ## Uso
 
-- En **Tipo de puzle** elige entre sopa de letras, crucigrama, sudoku, kakuro o laberinto. El crucigrama usa solo las palabras, sin preguntas.
+- En **Tipo de puzle** elige entre sopa de letras, crucigrama, sudoku, kakuro, calcudoku o laberinto. El crucigrama usa solo las palabras, sin preguntas.
 - El **Título** es opcional: si lo dejas vacío, las hojas se imprimen sin título. Los puzles no llevan numeración.
 - El crucigrama se dibuja como una cuadrícula de casillas blancas, sin bloques negros. Las casillas donde empieza una palabra llevan un número, como en un crucigrama clásico.
 - En los crucigramas puedes activar **Añadir una palabra como pista inicial**: la palabra más larga se imprime ya escrita para servir de punto de partida.
 - Los sudokus se generan con [`sudoku-gen`](https://github.com/petewritescode/sudoku-gen) en dificultad principiante, fácil, media, difícil o experta. Cada puzle es una cuadrícula de 9 × 9 distinta y su solución completa.
 - Los kakuros se generan con el algoritmo de [`44100hertz/kakuro`](https://github.com/44100hertz/kakuro): pistas de suma en filas y columnas, sin repetir del 1 al 9. Elige cualquier cuadrícula de 4 × 4 a 12 × 12; cada tablero es distinto y la solución rellena todas las casillas.
+- Los calcudokus (KenKen) usan cuadrículas de 4 × 4 a 9 × 9. Cada fila y columna contiene los números del 1 al tamaño sin repetir, y cada caja muestra la operación y el resultado que deben alcanzar sus casillas. La dificultad cambia el tamaño de las cajas: principiante usa cajas de una o dos casillas y difícil llega a cinco. Cada puzle se comprueba para que tenga una única solución.
 - Los laberintos se generan con [`maze-generation`](https://github.com/JRIngram/maze-gen) en cuadrículas de 8 × 8 a 20 × 20. La entrada está arriba a la izquierda y la salida abajo a la derecha; la hoja de soluciones dibuja el camino entre ambas. La dificultad (principiante, fácil, medio o difícil) abre más o menos callejones sin salida: principiante crea bucles y es más fácil orientarse, mientras que difícil deja un laberinto perfecto.
 - Las palabras se separan por líneas, comas o espacios. Se normalizan a mayúsculas y se conserva la Ñ.
 - En las sopas de letras, la cuadrícula se ajusta sola al número de palabras. También puedes fijarla con los tamaños rápidos (8, 10, 12, 15, 18, 20, 24) o escribir uno propio entre 8 y 24.
 - En los crucigramas no hay tamaños de cuadrícula: la disposición se calcula automáticamente según las palabras de cada hoja.
 - En **Hojas** eliges cuántas páginas se generan y en **Puzles por hoja** cuántos se colocan en cada una (1, 2 o 4, en una cuadrícula automática). La cantidad total de puzles es la multiplicación de ambos valores.
-- En **Tipo de puzle** puedes elegir **Folleto variado** para crear un cuadernillo con las hojas que quieras y un puzle por página. Después elige el **Primer puzle**; los tipos se alternan en orden (sopa, crucigrama, sudoku, kakuro y laberinto) y las soluciones se añaden al final. Los folletos usan A5, A6, media carta o 1/4 de carta vertical.
+- En **Tipo de puzle** puedes elegir **Folleto variado** para crear un cuadernillo con las hojas que quieras y un puzle por página. Después elige el **Primer puzle**; los tipos se alternan en orden (sopa, crucigrama, sudoku, kakuro, calcudoku y laberinto) y las soluciones se añaden al final. Los folletos usan A5, A6, media carta o 1/4 de carta vertical.
 - En los folletos, las palabras se reparten solo entre las páginas de sopas y crucigramas. Cada una admite hasta 30 palabras.
 - En sopas y crucigramas, las palabras se reparten entre todos los puzles sin repetir ninguna: cada puzle usa un subconjunto distinto. Cada puzle admite hasta 30 palabras, con un máximo de 360 en total.
-- En sudokus, kakuros y laberintos, cada puzle se genera al momento y es distinto; no se usan palabras.
+- En sudokus, kakuros, calcudokus y laberintos, cada puzle se genera al momento y es distinto; no se usan palabras.
 - **Imprimir** abre el diálogo del navegador. Elige «Guardar como PDF» para obtener el archivo. El contenido se centra en la hoja impresa.
 - La **vista previa** muestra una página cada vez. Cambia de página con las flechas, las miniaturas, el teclado o deslizando; pulsa sobre la página para verla a pantalla completa con las miniaturas debajo.
 

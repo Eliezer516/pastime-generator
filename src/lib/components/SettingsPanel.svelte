@@ -11,6 +11,8 @@
 		difficulty = $bindable(),
 		sudokuLevel = $bindable(),
 		kakuroSize = $bindable(),
+		calcudokuSize = $bindable(),
+		calcudokuLevel = $bindable(),
 		mazeSize = $bindable(),
 		mazeLevel = $bindable(),
 		autoGrid = $bindable(),
@@ -104,6 +106,8 @@
 			bind:difficulty
 			bind:sudokuLevel
 			bind:kakuroSize
+			bind:calcudokuSize
+			bind:calcudokuLevel
 			bind:mazeSize
 			bind:mazeLevel
 			bind:autoGrid
