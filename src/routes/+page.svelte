@@ -10,6 +10,7 @@
 	import { makeKakuro, KAKURO_SIZES } from '#lib/kakuro.js';
 	import { makeCalcudoku, CALCUDOKU_LEVELS, CALCUDOKU_SIZES } from '#lib/calcudoku.js';
 	import { makeMaze, MAZE_LEVELS, MAZE_SIZES } from '#lib/maze.js';
+	import { makeMathCross, MATH_LEVELS } from '#lib/mathcross.js';
 	import { autoSize, cleanWords, makePuzzle, splitWords, WORDS_PER_SHEET } from '#lib/wordsearch.js';
 	import { MODES, defaultTitle } from '#lib/format.js';
 	import { PER_SHEET_OPTIONS, pageLayout } from '#lib/layout.js';
@@ -44,6 +45,7 @@
 	let calcudokuLevel = $state('medio');
 	let mazeSize = $state(12);
 	let mazeLevel = $state('medio');
+	let mathLevel = $state('medio');
 	let puzzleCount = $state(1);
 	let perSheet = $state(1);
 	let booklet = $state(false);
@@ -77,6 +79,9 @@
 	const mazeLevelLabel = $derived(
 		MAZE_LEVELS.find((level) => level.id === mazeLevel)?.label ?? 'Medio'
 	);
+	const mathLevelLabel = $derived(
+		MATH_LEVELS.find((level) => level.id === mathLevel)?.label ?? 'Medio'
+	);
 	const sudokuPuzzles = $derived(
 		mode === 'sudoku' && !booklet && ready
 			? generateSudokus(puzzleTotal, sudokuLevel, seed)
@@ -100,6 +105,13 @@
 		mode === 'laberinto' && !booklet && ready
 			? Array.from({ length: puzzleTotal }, (_, index) =>
 					makeMaze(mazeSize, mazeLevel, seed + index * 7919)
+				)
+			: []
+	);
+	const mathPuzzles = $derived(
+		mode === 'mathcross' && !booklet && ready
+			? Array.from({ length: puzzleTotal }, (_, index) =>
+					makeMathCross(mathLevel, seed + index * 7919)
 				)
 			: []
 	);
@@ -136,6 +148,9 @@
 			if (kind === 'laberinto') {
 				return { variant: kind, puzzle: makeMaze(mazeSize, mazeLevel, puzzleSeed) };
 			}
+			if (kind === 'mathcross') {
+				return { variant: kind, puzzle: makeMathCross(mathLevel, puzzleSeed) };
+			}
 			const bucket = buckets[wordIndex++] ?? [];
 			if (kind === 'crucigrama') {
 				return {
@@ -158,7 +173,9 @@
 					? calcudokuPuzzles
 					: mode === 'laberinto'
 						? mazePuzzles
-						: puzzles
+						: mode === 'mathcross'
+							? mathPuzzles
+							: puzzles
 	);
 	const printable = $derived.by(() => {
 		if (booklet) {
@@ -170,6 +187,7 @@
 						entry.variant === 'kakuro' ||
 						entry.variant === 'calcudoku' ||
 						entry.variant === 'laberinto' ||
+						entry.variant === 'mathcross' ||
 						entry.puzzle.placed.length > 0
 				)
 			);
@@ -178,6 +196,7 @@
 		if (mode === 'kakuro') return kakuroPuzzles.length > 0;
 		if (mode === 'calcudoku') return calcudokuPuzzles.length > 0;
 		if (mode === 'laberinto') return mazePuzzles.length > 0;
+		if (mode === 'mathcross') return mathPuzzles.length > 0;
 		return puzzles?.some((puzzle) => puzzle.placed.length) ?? false;
 	});
 	const unplacedWords = $derived(
@@ -191,7 +210,7 @@
 	const compactPaper = $derived(isCompactPaper(paper));
 	const pageMargin = $derived(pageMarginFor(paper));
 	const gridMax = $derived(
-		gridMaxFor({ mode, puzzles: puzzles ?? [], perSheet, paper, withHint })
+		gridMaxFor({ mode, puzzles: sheetPuzzles ?? [], perSheet, paper, withHint })
 	);
 	const crowdedPaper = $derived(
 		compactPaper &&
@@ -229,7 +248,18 @@
 				list.slice(index, index + layout.count).map((puzzle) => ({
 					variant: mode,
 					puzzle,
-					gridMax,
+					// El crucigrama matemático es rectangular: cada puzle se ajusta
+					// a su propia proporción para que uno muy alto no encoja el resto.
+					gridMax:
+						mode === 'mathcross'
+							? gridMaxFor({
+									mode,
+									puzzles: [puzzle],
+									perSheet: layout.count,
+									paper,
+									withHint
+								})
+							: gridMax,
 					hint: mode === 'crucigrama' && withHint ? (puzzle.placed[0] ?? null) : null
 				}))
 			);
@@ -271,6 +301,9 @@
 				}
 				if (MAZE_LEVELS.some((level) => level.id === saved.mazeLevel)) {
 					mazeLevel = saved.mazeLevel;
+				}
+				if (MATH_LEVELS.some((level) => level.id === saved.mathLevel)) {
+					mathLevel = saved.mathLevel;
 				}
 				if (Number.isFinite(saved.puzzleCount)) {
 					puzzleCount = Math.max(1, Math.round(saved.puzzleCount));
@@ -322,6 +355,7 @@
 					calcudokuLevel,
 					mazeSize,
 					mazeLevel,
+					mathLevel,
 					puzzleCount,
 					perSheet,
 					booklet,
@@ -362,10 +396,10 @@
 </script>
 
 <svelte:head>
-	<title>Sopas de letras, crucigramas, sudokus, kakuros, calcudokus y laberintos — generador para imprimir</title>
+	<title>Sopas de letras, crucigramas, sudokus, kakuros, calcudokus, laberintos y crucigramas matemáticos — generador para imprimir</title>
 	<meta
 		name="description"
-		content="Genera sopas de letras, crucigramas, sudokus, kakuros, calcudokus y laberintos con tus propias palabras o con IA. Elige A3, A4, A5, A6, Carta, Media carta, 1/4 de carta vertical o Legal, crea folletos variados e imprime con o sin soluciones."
+		content="Genera sopas de letras, crucigramas, sudokus, kakuros, calcudokus, laberintos y crucigramas matemáticos con tus propias palabras o con IA. Elige A3, A4, A5, A6, Carta, Media carta, 1/4 de carta vertical o Legal, crea folletos variados e imprime con o sin soluciones."
 	/>
 </svelte:head>
 
@@ -384,6 +418,7 @@
 			bind:calcudokuLevel
 			bind:mazeSize
 			bind:mazeLevel
+			bind:mathLevel
 			bind:autoGrid
 			bind:manualSize
 			bind:puzzleCount
@@ -427,6 +462,7 @@
 			{calcudokuLevelLabel}
 			{mazeSize}
 			{mazeLevelLabel}
+			{mathLevelLabel}
 			onShuffle={shuffle}
 		/>
 	</main>
@@ -447,7 +483,7 @@
 	}
 	@media (max-width: 980px) {
 		.app-body {
-			grid-template-columns: 1fr;
+			grid-template-columns: minmax(0, 1fr);
 			gap: 28px;
 			padding: 20px;
 		}

@@ -41,6 +41,16 @@ export function gridMaxFor({ mode = 'sopa', puzzles = [], perSheet = 1, paper, w
 		) {
 			return round1(Math.max(20, Math.min(cellWidth, cellHeight - (small ? 12 : 17))));
 		}
+		if (mode === 'mathcross') {
+			// Las cuadrículas matemáticas son rectangulares: se limita el ancho
+			// para que la altura quepa en la celda de la hoja.
+			const aspect = list.length
+				? Math.min(...list.map((puzzle) => puzzle.width / puzzle.height))
+				: 1;
+			return round1(
+				Math.max(20, Math.min(cellWidth, Math.max(0, cellHeight - (small ? 10 : 14)) * aspect))
+			);
+		}
 		const wordColumns = small ? 2 : 3;
 		const listLine = small ? 5.1 : 6.35;
 		const maxWords = list.length
@@ -65,6 +75,17 @@ export function gridMaxFor({ mode = 'sopa', puzzles = [], perSheet = 1, paper, w
 		mode === 'laberinto'
 	) {
 		return round1(Math.min(innerWidth, innerHeight - (compactPaper ? 16 : 22)));
+	}
+	if (mode === 'mathcross') {
+		const aspect = list.length
+			? Math.min(...list.map((puzzle) => puzzle.width / puzzle.height))
+			: 1;
+		return round1(
+			Math.max(
+				40,
+				Math.min(innerWidth, Math.max(0, innerHeight - (compactPaper ? 18 : 26)) * aspect)
+			)
+		);
 	}
 	if (!list.length) {
 		return round1(Math.min(innerWidth, innerHeight - wordReserve(0, compactPaper)));

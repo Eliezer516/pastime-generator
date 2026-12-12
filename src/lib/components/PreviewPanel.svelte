@@ -22,6 +22,7 @@
 		calcudokuLevelLabel,
 		mazeSize,
 		mazeLevelLabel,
+		mathLevelLabel,
 		onShuffle
 	} = $props();
 
@@ -196,6 +197,8 @@
 							· {calcudokuSize} × {calcudokuSize} · {calcudokuLevelLabel}
 						{:else if variant === 'laberinto'}
 							· {mazeSize} × {mazeSize} · {mazeLevelLabel}
+						{:else if variant === 'mathcross'}
+							· {mathLevelLabel}
 						{:else}
 							· {perSheetWords}
 						{/if}
@@ -304,6 +307,8 @@
 					Preparando calcudokus…
 				{:else if variant === 'laberinto'}
 					Preparando laberintos…
+				{:else if variant === 'mathcross'}
+					Preparando crucigramas matemáticos…
 				{:else if puzzleTotal > 1}
 					Con {plural(puzzleTotal, puzzleNoun(variant), puzzleNounPlural(variant))} necesitas al
 					menos {puzzleTotal} palabras. Añade más o reduce la cantidad.
@@ -419,6 +424,7 @@
 		justify-content: center;
 		align-items: flex-start;
 		padding: 0 44px;
+		min-width: 0;
 	}
 	.sheet-page {
 		display: flex;

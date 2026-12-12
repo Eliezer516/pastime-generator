@@ -4,6 +4,7 @@
 	import { KAKURO_SIZES } from '#lib/kakuro.js';
 	import { CALCUDOKU_LEVELS, CALCUDOKU_SIZES } from '#lib/calcudoku.js';
 	import { MAZE_LEVELS, MAZE_SIZES } from '#lib/maze.js';
+	import { MATH_LEVELS } from '#lib/mathcross.js';
 	import {
 		BOOKLET_TITLE,
 		MODES,
@@ -29,6 +30,7 @@
 		calcudokuLevel = $bindable('medio'),
 		mazeSize = $bindable(12),
 		mazeLevel = $bindable('medio'),
+		mathLevel = $bindable('medio'),
 		autoGrid = $bindable(true),
 		manualSize = $bindable(15),
 		puzzleCount = $bindable(1),
@@ -107,6 +109,8 @@
 			<p class="hint">Cada caja indica la operación y el resultado que debe alcanzar.</p>
 		{:else if mode === 'laberinto'}
 			<p class="hint">Entrada arriba a la izquierda y salida abajo a la derecha.</p>
+		{:else if mode === 'mathcross'}
+			<p class="hint">Ecuaciones cruzadas con sumas, restas, multiplicaciones y divisiones.</p>
 		{/if}
 	</div>
 
@@ -123,8 +127,8 @@
 				{/each}
 			</select>
 			<p class="hint">
-				El folleto mezcla sopas, crucigramas, sudokus, kakuros, calcudokus y laberintos, uno
-				por página, empezando por este tipo.
+				El folleto mezcla sopas, crucigramas, sudokus, kakuros, calcudokus, laberintos y
+				crucigramas matemáticos, uno por página, empezando por este tipo.
 			</p>
 		</div>
 	{/if}
@@ -185,6 +189,15 @@
 				<label for="maze-level">Dificultad</label>
 				<select id="maze-level" bind:value={mazeLevel}>
 					{#each MAZE_LEVELS as level}
+						<option value={level.id}>{level.label}</option>
+					{/each}
+				</select>
+			</div>
+		{:else if !booklet && mode === 'mathcross'}
+			<div class="field">
+				<label for="math-level">Dificultad</label>
+				<select id="math-level" bind:value={mathLevel}>
+					{#each MATH_LEVELS as level}
 						<option value={level.id}>{level.label}</option>
 					{/each}
 				</select>
@@ -255,6 +268,14 @@
 				</select>
 			</div>
 		</div>
+		<div class="field">
+			<label for="math-level">Dificultad de crucigramas matemáticos</label>
+			<select id="math-level" bind:value={mathLevel}>
+				{#each MATH_LEVELS as level}
+					<option value={level.id}>{level.label}</option>
+				{/each}
+			</select>
+		</div>
 	{/if}
 
 	{#if !booklet && mode === 'sopa'}
@@ -312,6 +333,11 @@
 				{/each}
 			</select>
 		</div>
+	{:else if !booklet && mode === 'mathcross'}
+		<p class="hint">
+			La cuadrícula se ajusta sola a las ecuaciones de cada crucigrama. Cada ecuación usa dos
+			operandos y su resultado.
+		</p>
 	{/if}
 
 	<div class="row" class:single={booklet}>
@@ -340,7 +366,7 @@
 		{#if booklet}
 			Cuadernillo de {sheetCount} {sheetCount === 1 ? 'hoja' : 'hojas'}, con un puzle por página.
 			Las palabras se reparten entre las sopas y los crucigramas.
-		{:else if mode === 'sudoku' || mode === 'kakuro' || mode === 'calcudoku' || mode === 'laberinto'}
+		{:else if mode === 'sudoku' || mode === 'kakuro' || mode === 'calcudoku' || mode === 'laberinto' || mode === 'mathcross'}
 			Cada {puzzleNoun(mode)} se genera al momento y es distinto.
 		{:else}
 			Las palabras se reparten entre {mode === 'crucigrama' ? 'los crucigramas' : 'las sopas'},

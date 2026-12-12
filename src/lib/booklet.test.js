@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bookletKinds, isWordMode, wordPages } from './booklet.js';
 
-test('el folleto alterna los seis tipos y empieza por el elegido', () => {
+test('el folleto alterna los siete tipos y empieza por el elegido', () => {
+	assert.deepEqual(bookletKinds('sopa', 7), [
+		'sopa',
+		'crucigrama',
+		'sudoku',
+		'kakuro',
+		'calcudoku',
+		'laberinto',
+		'mathcross'
+	]);
 	assert.deepEqual(bookletKinds('sopa', 6), [
 		'sopa',
 		'crucigrama',
@@ -16,8 +25,8 @@ test('el folleto alterna los seis tipos y empieza por el elegido', () => {
 		'kakuro',
 		'calcudoku',
 		'laberinto',
-		'sopa',
-		'crucigrama'
+		'mathcross',
+		'sopa'
 	]);
 	assert.deepEqual(bookletKinds('sopa', 8), [
 		'sopa',
@@ -26,8 +35,8 @@ test('el folleto alterna los seis tipos y empieza por el elegido', () => {
 		'kakuro',
 		'calcudoku',
 		'laberinto',
-		'sopa',
-		'crucigrama'
+		'mathcross',
+		'sopa'
 	]);
 });
 
@@ -41,11 +50,12 @@ test('el folleto no tiene un máximo fijo de páginas', () => {
 
 test('cuenta solo las páginas que necesitan palabras', () => {
 	const kinds = bookletKinds('sopa', 8);
-	assert.equal(wordPages(kinds), 4);
+	assert.equal(wordPages(kinds), 3);
 	assert.equal(wordPages(bookletKinds('sopa', 6)), 2);
 	assert.equal(wordPages(bookletKinds('sudoku', 2)), 0);
 	assert.equal(isWordMode('crucigrama'), true);
 	assert.equal(isWordMode('kakuro'), false);
 	assert.equal(isWordMode('calcudoku'), false);
 	assert.equal(isWordMode('laberinto'), false);
+	assert.equal(isWordMode('mathcross'), false);
 });

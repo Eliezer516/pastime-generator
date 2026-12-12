@@ -5,6 +5,7 @@
 	import KakuroGrid from './KakuroGrid.svelte';
 	import CalcudokuGrid from './CalcudokuGrid.svelte';
 	import MazeGrid from './MazeGrid.svelte';
+	import MathCrossGrid from './MathCrossGrid.svelte';
 	import { answerCells } from '#lib/wordsearch.js';
 
 	let {
@@ -26,7 +27,12 @@
 	const solved = $derived(solutions && variant === 'sopa' ? answerCells(puzzle) : null);
 </script>
 
-<article class="sheet" class:compact style="--grid-max: {gridMax}mm">
+<article
+	class="sheet"
+	class:compact
+	class:mathcross-sheet={variant === 'mathcross'}
+	style="--grid-max: {gridMax}mm"
+>
 	{#if label || title}
 		<header class="head">
 			{#if label}<p class="kicker">{label}</p>{/if}
@@ -43,6 +49,8 @@
 			<CalcudokuGrid {puzzle} {solutions} {gridMax} />
 		{:else if variant === 'laberinto'}
 			<MazeGrid {puzzle} {solutions} {gridMax} />
+		{:else if variant === 'mathcross'}
+			<MathCrossGrid {puzzle} {solutions} {gridMax} />
 		{:else if variant === 'crucigrama'}
 			<CrosswordGrid {puzzle} {solutions} {hint} {gridMax} />
 		{:else}
@@ -79,6 +87,25 @@
 	}
 	.board > * + * {
 		margin-top: 5%;
+	}
+	@media screen {
+		/* En la vista previa, el crucigrama matemático ocupa el alto libre de
+		   la hoja para que la cuadrícula nunca desborde en vertical. */
+		.sheet.mathcross-sheet {
+			display: flex;
+			flex-direction: column;
+			height: 100%;
+			min-height: 0;
+		}
+		.sheet.mathcross-sheet .board {
+			container-type: size;
+			display: flex;
+			flex: 1;
+			align-items: center;
+			justify-content: center;
+			width: 100%;
+			min-height: 0;
+		}
 	}
 	.head {
 		text-align: center;

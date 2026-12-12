@@ -1,6 +1,6 @@
 import { MODES } from './format.js';
 
-// En un folleto se mezclan los cuatro tipos, uno por página, en este orden.
+// En un folleto se mezclan los siete tipos, uno por página, en este orden.
 const ORDER = MODES;
 
 export function isWordMode(mode) {

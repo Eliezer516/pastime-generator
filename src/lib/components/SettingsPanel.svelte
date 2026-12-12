@@ -15,6 +15,7 @@
 		calcudokuLevel = $bindable(),
 		mazeSize = $bindable(),
 		mazeLevel = $bindable(),
+		mathLevel = $bindable(),
 		autoGrid = $bindable(),
 		manualSize = $bindable(),
 		puzzleCount = $bindable(),
@@ -110,6 +111,7 @@
 			bind:calcudokuLevel
 			bind:mazeSize
 			bind:mazeLevel
+			bind:mathLevel
 			bind:autoGrid
 			bind:manualSize
 			bind:puzzleCount
@@ -187,6 +189,10 @@
 	}
 	.tab-panel[hidden] {
 		display: none;
+	}
+
+	.panel {
+		min-width: 0;
 	}
 
 	@media print {
