@@ -15,6 +15,8 @@
 		sheetWidth,
 		printable,
 		booklet = false,
+		guideHorizontal = false,
+		guideVertical = false,
 		wordPuzzleCount = 0,
 		sudokuLevelLabel,
 		kakuroSize,
@@ -159,6 +161,12 @@
 					/>
 				</div>
 			{/each}
+			{#if guideHorizontal}
+				<span class="guide horizontal" aria-hidden="true"></span>
+			{/if}
+			{#if guideVertical}
+				<span class="guide vertical" aria-hidden="true"></span>
+			{/if}
 		</div>
 	</div>
 {/snippet}
@@ -437,12 +445,30 @@
 		box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
 	}
 	.page-grid {
+		position: relative;
 		display: grid;
 		grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
 		grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr));
 		gap: 3%;
 		width: 100%;
 		height: 100%;
+	}
+	.guide {
+		position: absolute;
+		display: block;
+		pointer-events: none;
+	}
+	.guide.horizontal {
+		top: 50%;
+		right: 0;
+		left: 0;
+		border-top: 1px dashed rgb(0 0 0 / 45%);
+	}
+	.guide.vertical {
+		top: 0;
+		bottom: 0;
+		left: 50%;
+		border-left: 1px dashed rgb(0 0 0 / 45%);
 	}
 	.sheet-cell {
 		display: flex;
@@ -712,6 +738,12 @@
 		}
 		.sheet-cell {
 			align-items: center;
+		}
+		.guide.horizontal {
+			border-top: 0.6pt dashed #555;
+		}
+		.guide.vertical {
+			border-left: 0.6pt dashed #555;
 		}
 	}
 </style>

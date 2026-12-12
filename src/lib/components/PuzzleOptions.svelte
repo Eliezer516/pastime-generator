@@ -15,7 +15,7 @@
 		puzzleNounPlural,
 		sheetName
 	} from '#lib/format.js';
-	import { PER_SHEET_OPTIONS } from '#lib/layout.js';
+	import { PER_SHEET_OPTIONS, showsCutGuides } from '#lib/layout.js';
 
 	const GRID_PRESETS = [8, 10, 12, 15, 18, 20, 24];
 
@@ -36,6 +36,8 @@
 		puzzleCount = $bindable(1),
 		perSheet = $bindable(1),
 		booklet = $bindable(false),
+		guideHorizontal = $bindable(false),
+		guideVertical = $bindable(false),
 		withAnswers = $bindable(false),
 		withHint = $bindable(false),
 		effectiveSize,
@@ -46,6 +48,7 @@
 	const paperEntries = $derived(
 		Object.entries(PAPERS).filter(([id]) => !booklet || BOOKLET_PAPER_IDS.includes(id))
 	);
+	const cutGuides = $derived(showsCutGuides(perSheet, booklet));
 
 	function toggleAuto(event) {
 		autoGrid = event.currentTarget.checked;
@@ -362,6 +365,27 @@
 			</div>
 		{/if}
 	</div>
+
+	{#if cutGuides}
+		<div class="field">
+			<span id="cut-guides-label" class="group-label">Guías para recortar</span>
+			<div class="row" role="group" aria-labelledby="cut-guides-label">
+				<label class="check">
+					<input type="checkbox" bind:checked={guideHorizontal} />
+					Línea horizontal
+				</label>
+				<label class="check">
+					<input type="checkbox" bind:checked={guideVertical} />
+					Línea vertical
+				</label>
+			</div>
+			<p class="hint">
+				Añade una línea discontinua por el centro. La horizontal divide la hoja en dos mitades
+				superior e inferior; la vertical, en izquierda y derecha.
+			</p>
+		</div>
+	{/if}
+
 	<p class="hint">
 		{#if booklet}
 			Cuadernillo de {sheetCount} {sheetCount === 1 ? 'hoja' : 'hojas'}, con un puzle por página.
@@ -389,3 +413,11 @@
 		Incluir hoja de soluciones
 	</label>
 </section>
+
+<style>
+	.group-label {
+		font-size: 13px;
+		font-weight: 500;
+		color: var(--ink-64);
+	}
+</style>

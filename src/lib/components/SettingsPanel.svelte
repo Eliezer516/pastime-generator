@@ -21,6 +21,8 @@
 		puzzleCount = $bindable(),
 		perSheet = $bindable(1),
 		booklet = $bindable(false),
+		guideHorizontal = $bindable(false),
+		guideVertical = $bindable(false),
 		withAnswers = $bindable(),
 		withHint = $bindable(),
 		wordsText = $bindable(),
@@ -117,6 +119,8 @@
 			bind:puzzleCount
 			bind:perSheet
 			bind:booklet
+			bind:guideHorizontal
+			bind:guideVertical
 			bind:withAnswers
 			bind:withHint
 			{effectiveSize}

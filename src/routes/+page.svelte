@@ -13,7 +13,7 @@
 	import { makeMathCross, MATH_LEVELS } from '#lib/mathcross.js';
 	import { autoSize, cleanWords, makePuzzle, splitWords, WORDS_PER_SHEET } from '#lib/wordsearch.js';
 	import { MODES, defaultTitle } from '#lib/format.js';
-	import { PER_SHEET_OPTIONS, pageLayout } from '#lib/layout.js';
+	import { PER_SHEET_OPTIONS, pageLayout, showsCutGuides } from '#lib/layout.js';
 	import { bookletKinds, wordPages } from '#lib/booklet.js';
 	import { gridMaxFor, isCompactPaper, pageMarginFor } from '#lib/sizing.js';
 
@@ -49,6 +49,8 @@
 	let puzzleCount = $state(1);
 	let perSheet = $state(1);
 	let booklet = $state(false);
+	let guideHorizontal = $state(false);
+	let guideVertical = $state(false);
 	let withAnswers = $state(false);
 	let withHint = $state(false);
 	let seed = $state(1);
@@ -70,6 +72,7 @@
 	});
 	const puzzleTotal = $derived(booklet ? sheetCount : sheetCount * perSheet);
 	const layout = $derived(pageLayout(perSheet));
+	const cutGuides = $derived(showsCutGuides(perSheet, booklet));
 	const sudokuLevelLabel = $derived(
 		SUDOKU_LEVELS.find((level) => level.id === sudokuLevel)?.label ?? 'Fácil'
 	);
@@ -310,6 +313,8 @@
 				}
 				if (PER_SHEET_OPTIONS.includes(saved.perSheet)) perSheet = saved.perSheet;
 				if (typeof saved.booklet === 'boolean') booklet = saved.booklet;
+				if (typeof saved.guideHorizontal === 'boolean') guideHorizontal = saved.guideHorizontal;
+				if (typeof saved.guideVertical === 'boolean') guideVertical = saved.guideVertical;
 				if (booklet) {
 					perSheet = 1;
 					if (!BOOKLET_PAPER_IDS.includes(paperId)) paperId = 'a5';
@@ -359,6 +364,8 @@
 					puzzleCount,
 					perSheet,
 					booklet,
+					guideHorizontal,
+					guideVertical,
 					withAnswers,
 					withHint,
 					provider,
@@ -424,6 +431,8 @@
 			bind:puzzleCount
 			bind:perSheet
 			bind:booklet
+			bind:guideHorizontal
+			bind:guideVertical
 			bind:withAnswers
 			bind:withHint
 			bind:wordsText
@@ -455,6 +464,8 @@
 			{sheetWidth}
 			{printable}
 			{booklet}
+			guideHorizontal={cutGuides && guideHorizontal}
+			guideVertical={cutGuides && guideVertical}
 			wordPuzzleCount={wordPageCount}
 			{sudokuLevelLabel}
 			{kakuroSize}
