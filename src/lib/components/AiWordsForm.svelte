@@ -1,6 +1,6 @@
 <script>
 	import { PRESETS, generateWords } from '#lib/ai.js';
-	import { MAX_WORDS, WORDS_PER_SHEET } from '#lib/wordsearch.js';
+	import { clampWordsPerPuzzle, MAX_WORDS } from '#lib/wordsearch.js';
 	import { plural, puzzleNoun, puzzleNounPlural } from '#lib/format.js';
 
 	let {
@@ -10,7 +10,7 @@
 		model = $bindable(''),
 		apiKey = $bindable(''),
 		theme = $bindable(''),
-		count = $bindable(12),
+		count = 12,
 		mode,
 		booklet = false,
 		puzzleTotal
@@ -20,7 +20,7 @@
 	let error = $state('');
 	let status = $state('');
 
-	const total = $derived(Math.min(MAX_WORDS, Math.max(4, Number(count) || 12) * puzzleTotal));
+	const total = $derived(Math.min(MAX_WORDS, clampWordsPerPuzzle(count) * puzzleTotal));
 	const target = $derived(
 		booklet
 			? plural(puzzleTotal, 'puzle de palabras', 'puzles de palabras')
@@ -95,28 +95,15 @@
 				</p>
 			</div>
 
-			<div class="row">
-				<div class="field">
-					<label for="theme">Tema</label>
-					<input id="theme" bind:value={theme} placeholder="animales del mar" />
-				</div>
-				<div class="field">
-					<label for="count">
-						{booklet ? 'Palabras por puzle de palabras' : `Palabras por ${puzzleNoun(mode)}`}
-					</label>
-					<input
-						id="count"
-						type="number"
-						min="4"
-						max={WORDS_PER_SHEET}
-						bind:value={count}
-						onchange={() =>
-							(count = Math.min(WORDS_PER_SHEET, Math.max(4, Math.round(Number(count) || 12))))}
-					/>
-				</div>
+			<div class="field">
+				<label for="theme">Tema</label>
+				<input id="theme" bind:value={theme} placeholder="animales del mar" />
 			</div>
 
-			<p class="hint">Se pedirán {total} palabras en total para {target}.</p>
+			<p class="hint">
+				Se pedirán {total} palabras en total para {target}. El número por puzle se ajusta en
+				Configuración.
+			</p>
 
 			<button class="btn outline block" type="submit" disabled={busy}>
 				{busy ? 'Creando…' : 'Crear palabras'}

@@ -18,7 +18,7 @@ function wordReserve(wordCount, compactPaper) {
 }
 
 // Calcula el ancho máximo de una cuadrícula para una hoja concreta.
-// En los folletos se llama una vez por tipo de puzle para que todas las
+// En las hojas variadas se llama una vez por tipo de puzle para que todas las
 // páginas de ese tipo compartan el mismo tamaño.
 export function gridMaxFor({ mode = 'sopa', puzzles = [], perSheet = 1, paper, withHint = false }) {
 	const layout = pageLayout(perSheet);
@@ -58,7 +58,10 @@ export function gridMaxFor({ mode = 'sopa', puzzles = [], perSheet = 1, paper, w
 			: 0;
 		const listRows = Math.ceil(Math.max(1, maxWords) / wordColumns);
 		const hintReserve = mode === 'crucigrama' && withHint ? (small ? 4 : 5) : 0;
-		const reserve = (small ? 19 : 23.2) + listRows * listLine + hintReserve;
+		// En cuatro puzles por hoja las celdas son muy bajas: se deja algo más
+		// de margen para el título de dos líneas de los papeles pequeños.
+		const titleReserve = small && perSheet === 4 ? 25.5 : small ? 19 : 23.2;
+		const reserve = titleReserve + listRows * listLine + hintReserve;
 		const aspect =
 			mode === 'crucigrama' && list.length
 				? Math.min(...list.map((puzzle) => Math.min(1, puzzle.width / puzzle.height)))

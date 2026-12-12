@@ -124,6 +124,10 @@
 		letter-spacing: -0.01em;
 		line-height: 1.15;
 	}
+	.sheet.compact .title {
+		font-size: 1em;
+		line-height: 1.1;
+	}
 	.hint {
 		margin: 0;
 		text-align: center;
@@ -139,6 +143,18 @@
 		font-size: 0.9em;
 		line-height: 1.75;
 		overflow-wrap: break-word;
+	}
+	.sheet.compact .words {
+		column-gap: 12px;
+		font-size: 0.8em;
+		line-height: 1.75;
+	}
+	/* En miniaturas muy estrechas (móvil), encoge el puzle completo para que
+	   quepa en la celda sin recortar títulos ni listas de palabras. */
+	@container (max-width: 120px) {
+		.sheet.compact {
+			zoom: 0.72;
+		}
 	}
 	@container (min-width: 72mm) {
 		.words {
@@ -187,7 +203,7 @@
 			margin-top: 4mm;
 		}
 		.sheet.compact .title {
-			font-size: 15pt;
+			font-size: 12pt;
 		}
 		.sheet.compact .kicker {
 			font-size: 7.5pt;

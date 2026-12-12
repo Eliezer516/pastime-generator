@@ -9,9 +9,8 @@ test('reparte los puzles en una o dos columnas', () => {
 	assert.deepEqual(pageLayout(3), { count: 1, cols: 1, rows: 1 });
 });
 
-test('las guías de corte aparecen con cuatro puzles en cualquier papel', () => {
+test('las guías de corte aparecen con cuatro puzles por hoja', () => {
 	assert.equal(showsCutGuides(4), true);
 	assert.equal(showsCutGuides(2), false);
 	assert.equal(showsCutGuides(1), false);
-	assert.equal(showsCutGuides(4, true), false);
 });

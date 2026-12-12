@@ -193,7 +193,8 @@
 				{paper.label} · {mm(paper.w)} × {mm(paper.h)} mm
 				{#if pages.length}
 					{#if booklet}
-						· {plural(pages.length, 'hoja', 'hojas')} · puzles variados
+						· {plural(pages.length, 'hoja', 'hojas')} · {plural(puzzleTotal, 'puzle', 'puzles')}
+						{#if perSheet > 1}· {perSheet} por hoja{/if}
 					{:else}
 						· {plural(puzzleTotal, puzzleNoun(variant), puzzleNounPlural(variant))}
 						{#if perSheet > 1}· {perSheet} por hoja{/if}
@@ -301,11 +302,11 @@
 			<p class="empty">
 				{#if booklet}
 					{#if wordPuzzleCount > 0}
-						El folleto necesita al menos
-						{plural(wordPuzzleCount, 'palabra', 'palabras')} para las páginas de sopas y
-						crucigramas. Añade más o reduce las hojas.
+						Este modo necesita al menos
+						{plural(wordPuzzleCount, 'palabra', 'palabras')} para los puzles de sopas y
+						crucigramas. Añade más, reduce las hojas o baja los puzles por hoja.
 					{:else}
-						Preparando el folleto…
+						Preparando los puzles variados…
 					{/if}
 				{:else if variant === 'sudoku'}
 					Preparando sudokus…
@@ -471,6 +472,7 @@
 		border-left: 1px dashed rgb(0 0 0 / 45%);
 	}
 	.sheet-cell {
+		container-type: inline-size;
 		display: flex;
 		align-items: center;
 		justify-content: center;

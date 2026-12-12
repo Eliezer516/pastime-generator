@@ -59,6 +59,11 @@ export function splitWords(words, groups) {
 	return buckets;
 }
 
+// Cuántas palabras caben en cada puzle de palabras (4 a 30).
+export function clampWordsPerPuzzle(value) {
+	return Math.min(WORDS_PER_SHEET, Math.max(4, Math.round(Number(value) || 12)));
+}
+
 export function autoSize(words) {
 	const longest = words.reduce((max, word) => Math.max(max, word.length), 0);
 	const letters = words.reduce((total, word) => total + word.length, 0);

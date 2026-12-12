@@ -3,7 +3,7 @@
 	import AppHeader from '#lib/components/AppHeader.svelte';
 	import SettingsPanel from '#lib/components/SettingsPanel.svelte';
 	import PreviewPanel from '#lib/components/PreviewPanel.svelte';
-	import { BOOKLET_PAPER_IDS, PAPERS } from '#lib/paper.js';
+	import { PAPERS } from '#lib/paper.js';
 	import { PRESETS } from '#lib/ai.js';
 	import { makeCrossword } from '#lib/crossword.js';
 	import { makeSudoku, SUDOKU_LEVELS } from '#lib/sudoku.js';
@@ -11,8 +11,8 @@
 	import { makeCalcudoku, CALCUDOKU_LEVELS, CALCUDOKU_SIZES } from '#lib/calcudoku.js';
 	import { makeMaze, MAZE_LEVELS, MAZE_SIZES } from '#lib/maze.js';
 	import { makeMathCross, MATH_LEVELS } from '#lib/mathcross.js';
-	import { autoSize, cleanWords, makePuzzle, splitWords, WORDS_PER_SHEET } from '#lib/wordsearch.js';
-	import { MODES, defaultTitle } from '#lib/format.js';
+	import { autoSize, clampWordsPerPuzzle, cleanWords, makePuzzle, splitWords } from '#lib/wordsearch.js';
+	import { BOOKLET_TITLE, MODES, defaultTitle } from '#lib/format.js';
 	import { PER_SHEET_OPTIONS, pageLayout, showsCutGuides } from '#lib/layout.js';
 	import { bookletKinds, wordPages } from '#lib/booklet.js';
 	import { gridMaxFor, isCompactPaper, pageMarginFor } from '#lib/sizing.js';
@@ -70,9 +70,9 @@
 		const wanted = Number(puzzleCount);
 		return Math.max(1, Math.round(Number.isFinite(wanted) ? wanted : 1));
 	});
-	const puzzleTotal = $derived(booklet ? sheetCount : sheetCount * perSheet);
+	const puzzleTotal = $derived(sheetCount * perSheet);
 	const layout = $derived(pageLayout(perSheet));
-	const cutGuides = $derived(showsCutGuides(perSheet, booklet));
+	const cutGuides = $derived(showsCutGuides(perSheet));
 	const sudokuLevelLabel = $derived(
 		SUDOKU_LEVELS.find((level) => level.id === sudokuLevel)?.label ?? 'Fácil'
 	);
@@ -120,7 +120,8 @@
 	);
 	const bookletModes = $derived(booklet ? bookletKinds(mode, puzzleTotal) : []);
 	const wordPageCount = $derived(booklet ? wordPages(bookletModes) : puzzleTotal);
-	const usableWords = $derived(words.slice(0, wordPageCount * WORDS_PER_SHEET));
+	const perPuzzleWords = $derived(clampWordsPerPuzzle(count));
+	const usableWords = $derived(words.slice(0, wordPageCount * perPuzzleWords));
 	const buckets = $derived(splitWords(usableWords, wordPageCount));
 	const autoGridSize = $derived(
 		buckets.length ? Math.max(...buckets.map((bucket) => autoSize(bucket))) : 8
@@ -163,7 +164,7 @@
 			}
 			return {
 				variant: kind,
-				puzzle: makePuzzle(bucket, { size: autoSize(bucket), difficulty, seed: puzzleSeed })
+				puzzle: makePuzzle(bucket, { size: effectiveSize, difficulty, seed: puzzleSeed })
 			};
 		});
 	});
@@ -225,23 +226,27 @@
 	);
 	const previewPages = $derived.by(() => {
 		if (booklet) {
-			return bookletEntries.map((entry) => [
-				{
-					variant: entry.variant,
-					puzzle: entry.puzzle,
-					gridMax: gridMaxFor({
-						mode: entry.variant,
-						puzzles: [entry.puzzle],
-						perSheet: 1,
-						paper,
-						withHint
-					}),
-					hint:
-						entry.variant === 'crucigrama' && withHint
-							? (entry.puzzle.placed[0] ?? null)
-							: null
-				}
-			]);
+			const groups = [];
+			for (let index = 0; index < bookletEntries.length; index += layout.count) {
+				groups.push(
+					bookletEntries.slice(index, index + layout.count).map((entry) => ({
+						variant: entry.variant,
+						puzzle: entry.puzzle,
+						gridMax: gridMaxFor({
+							mode: entry.variant,
+							puzzles: [entry.puzzle],
+							perSheet: layout.count,
+							paper,
+							withHint
+						}),
+						hint:
+							entry.variant === 'crucigrama' && withHint
+								? (entry.puzzle.placed[0] ?? null)
+								: null
+					}))
+				);
+			}
+			return groups;
 		}
 		const list = sheetPuzzles;
 		if (!list?.length) return [];
@@ -315,17 +320,14 @@
 				if (typeof saved.booklet === 'boolean') booklet = saved.booklet;
 				if (typeof saved.guideHorizontal === 'boolean') guideHorizontal = saved.guideHorizontal;
 				if (typeof saved.guideVertical === 'boolean') guideVertical = saved.guideVertical;
-				if (booklet) {
-					perSheet = 1;
-					if (!BOOKLET_PAPER_IDS.includes(paperId)) paperId = 'a5';
-				}
+				if (booklet && title === 'Folleto de puzles') title = BOOKLET_TITLE;
 				if (typeof saved.withAnswers === 'boolean') withAnswers = saved.withAnswers;
 				if (typeof saved.withHint === 'boolean') withHint = saved.withHint;
 				if (PRESETS.some((preset) => preset.id === saved.provider)) provider = saved.provider;
 				if (typeof saved.baseUrl === 'string') baseUrl = saved.baseUrl;
 				if (typeof saved.model === 'string') model = saved.model;
 				if (typeof saved.theme === 'string') theme = saved.theme;
-				if (Number.isFinite(saved.count)) count = saved.count;
+				if (Number.isFinite(saved.count)) count = clampWordsPerPuzzle(saved.count);
 			}
 			apiKey = sessionStorage.getItem('sopa:key') ?? '';
 		} catch {
@@ -406,7 +408,7 @@
 	<title>Sopas de letras, crucigramas, sudokus, kakuros, calcudokus, laberintos y crucigramas matemáticos — generador para imprimir</title>
 	<meta
 		name="description"
-		content="Genera sopas de letras, crucigramas, sudokus, kakuros, calcudokus, laberintos y crucigramas matemáticos con tus propias palabras o con IA. Elige A3, A4, A5, A6, Carta, Media carta, 1/4 de carta vertical o Legal, crea folletos variados e imprime con o sin soluciones."
+		content="Genera sopas de letras, crucigramas, sudokus, kakuros, calcudokus, laberintos y crucigramas matemáticos con tus propias palabras o con IA. Elige A3, A4, A5, A6, Carta, Media carta, 1/4 de carta vertical o Legal, crea hojas variadas e imprime con o sin soluciones."
 	/>
 </svelte:head>
 

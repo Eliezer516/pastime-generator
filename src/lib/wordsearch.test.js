@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answerCells, autoSize, cleanWords, makePuzzle, splitWords } from './wordsearch.js';
+import { answerCells, autoSize, clampWordsPerPuzzle, cleanWords, makePuzzle, splitWords } from './wordsearch.js';
 
 test('cleanWords normaliza tildes, conserva la Ñ y deduplica', () => {
 	assert.deepEqual(cleanWords('avión, AVION\nniño; río  sol'), ['AVION', 'NIÑO', 'RIO', 'SOL']);
@@ -11,6 +11,14 @@ test('autoSize crece con la palabra más larga y con el número de letras', () =
 	assert.ok(autoSize(['SOL', 'MAR']) >= 8);
 	assert.ok(autoSize(['CONSTITUCIONALIDAD']) >= 19);
 	assert.ok(autoSize(Array.from({ length: 30 }, () => 'PALABRA')) <= 24);
+});
+
+test('clampWordsPerPuzzle limita la cantidad por puzle entre 4 y 30', () => {
+	assert.equal(clampWordsPerPuzzle(12), 12);
+	assert.equal(clampWordsPerPuzzle('10'), 10);
+	assert.equal(clampWordsPerPuzzle(2), 4);
+	assert.equal(clampWordsPerPuzzle(45), 30);
+	assert.equal(clampWordsPerPuzzle(''), 12);
 });
 
 test('splitWords reparte todas las palabras sin repetir y equilibra las hojas', () => {

@@ -8,7 +8,7 @@ export const MODES = [
 	'mathcross'
 ];
 
-export const BOOKLET_TITLE = 'Folleto de puzles';
+export const BOOKLET_TITLE = 'Puzles variados';
 
 const NOUNS = {
 	sopa: { singular: 'sopa', plural: 'sopas', title: 'Sopa de letras' },

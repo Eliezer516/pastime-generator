@@ -8,7 +8,7 @@ export function pageLayout(perSheet) {
 }
 
 // Las guías de corte dividen la hoja por la mitad, así que solo tienen sentido
-// con cuatro puzles por hoja y fuera del folleto (que usa un puzle por página).
-export function showsCutGuides(perSheet, booklet = false) {
-	return !booklet && perSheet === 4;
+// con cuatro puzles por hoja.
+export function showsCutGuides(perSheet) {
+	return perSheet === 4;
 }

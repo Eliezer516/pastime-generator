@@ -131,6 +131,7 @@
 		{#if hasAI}
 			<WordsEditor
 				bind:wordsText
+				bind:count
 				{words}
 				{mode}
 				{booklet}
@@ -157,7 +158,7 @@
 				bind:model
 				bind:apiKey
 				bind:theme
-				bind:count
+				{count}
 				{mode}
 				{booklet}
 				puzzleTotal={wordPuzzleCount}

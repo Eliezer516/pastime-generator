@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bookletKinds, isWordMode, wordPages } from './booklet.js';
 
-test('el folleto alterna los siete tipos y empieza por el elegido', () => {
+test('el modo variado alterna los siete tipos y empieza por el elegido', () => {
 	assert.deepEqual(bookletKinds('sopa', 7), [
 		'sopa',
 		'crucigrama',
@@ -40,7 +40,7 @@ test('el folleto alterna los siete tipos y empieza por el elegido', () => {
 	]);
 });
 
-test('el folleto no tiene un máximo fijo de páginas', () => {
+test('el modo variado no tiene un máximo fijo de páginas', () => {
 	assert.equal(bookletKinds('sopa', 0).length, 1);
 	assert.equal(bookletKinds('sopa', 40).length, 40);
 	assert.equal(bookletKinds('sopa', 500).length, 500);

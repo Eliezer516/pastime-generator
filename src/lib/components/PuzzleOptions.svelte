@@ -1,5 +1,5 @@
 <script>
-	import { BOOKLET_PAPER_IDS, PAPERS } from '#lib/paper.js';
+	import { PAPERS } from '#lib/paper.js';
 	import { SUDOKU_LEVELS } from '#lib/sudoku.js';
 	import { KAKURO_SIZES } from '#lib/kakuro.js';
 	import { CALCUDOKU_LEVELS, CALCUDOKU_SIZES } from '#lib/calcudoku.js';
@@ -16,6 +16,7 @@
 		sheetName
 	} from '#lib/format.js';
 	import { PER_SHEET_OPTIONS, showsCutGuides } from '#lib/layout.js';
+	import { bookletKinds } from '#lib/booklet.js';
 
 	const GRID_PRESETS = [8, 10, 12, 15, 18, 20, 24];
 
@@ -45,10 +46,11 @@
 		onModeChange
 	} = $props();
 
-	const paperEntries = $derived(
-		Object.entries(PAPERS).filter(([id]) => !booklet || BOOKLET_PAPER_IDS.includes(id))
+	const paperEntries = Object.entries(PAPERS);
+	const cutGuides = $derived(showsCutGuides(perSheet));
+	const variadoHasSopa = $derived(
+		booklet && bookletKinds(mode, sheetCount * perSheet).includes('sopa')
 	);
-	const cutGuides = $derived(showsCutGuides(perSheet, booklet));
 
 	function toggleAuto(event) {
 		autoGrid = event.currentTarget.checked;
@@ -57,9 +59,7 @@
 
 	function enableBooklet() {
 		booklet = true;
-		perSheet = 1;
-		if (!BOOKLET_PAPER_IDS.includes(paperId)) paperId = 'a5';
-		if (isModeDefaultTitle(title)) title = BOOKLET_TITLE;
+		if (isModeDefaultTitle(title) || title === 'Folleto de puzles') title = BOOKLET_TITLE;
 	}
 
 	function disableBooklet() {
@@ -68,7 +68,7 @@
 	}
 
 	function chooseType(value) {
-		if (value === 'folleto') {
+		if (value === 'variado') {
 			if (!booklet) enableBooklet();
 			return;
 		}
@@ -89,18 +89,17 @@
 		<label for="mode">Tipo de puzle</label>
 		<select
 			id="mode"
-			value={booklet ? 'folleto' : mode}
+			value={booklet ? 'variado' : mode}
 			onchange={(event) => chooseType(event.currentTarget.value)}
 		>
 			{#each MODES as type}
 				<option value={type}>{sheetName(type)}</option>
 			{/each}
-			<option value="folleto">Folleto variado</option>
+			<option value="variado">Variado</option>
 		</select>
 		{#if booklet}
 			<p class="hint">
-				Cuadernillo de puzles variados en A5, A6, media carta o 1/4 de carta. Cada hoja lleva un
-				puzle.
+				Puzles variados en cualquier tamaño de papel. Elige cuántos caben en cada hoja.
 			</p>
 		{:else if mode === 'crucigrama'}
 			<p class="hint">Solo palabras cruzadas, sin preguntas.</p>
@@ -130,8 +129,8 @@
 				{/each}
 			</select>
 			<p class="hint">
-				El folleto mezcla sopas, crucigramas, sudokus, kakuros, calcudokus, laberintos y
-				crucigramas matemáticos, uno por página, empezando por este tipo.
+				Combina sopas, crucigramas, sudokus, kakuros, calcudokus, laberintos y crucigramas
+				matemáticos en secuencia, empezando por este tipo.
 			</p>
 		</div>
 	{/if}
@@ -144,7 +143,7 @@
 
 	<div class="row" class:single={booklet || mode === 'crucigrama'}>
 		<div class="field">
-			<label for="paper">{booklet ? 'Tamaño del folleto' : 'Tamaño'}</label>
+			<label for="paper">Tamaño</label>
 			<select id="paper" bind:value={paperId}>
 				{#each paperEntries as [id, size]}
 					<option value={id}>{size.label} · {mm(size.w)} × {mm(size.h)} mm</option>
@@ -281,10 +280,10 @@
 		</div>
 	{/if}
 
-	{#if !booklet && mode === 'sopa'}
+	{#if mode === 'sopa' || variadoHasSopa}
 		<div class="field">
 			<div class="field-head">
-				<label for="grid">Cuadrícula</label>
+				<label for="grid">{booklet ? 'Cuadrícula de sopas' : 'Cuadrícula'}</label>
 				<output for="grid">{effectiveSize} × {effectiveSize}</output>
 			</div>
 			<div class="sizes">
@@ -343,7 +342,7 @@
 		</p>
 	{/if}
 
-	<div class="row" class:single={booklet}>
+	<div class="row">
 		<div class="field">
 			<label for="sheets">Hojas</label>
 			<input
@@ -354,16 +353,14 @@
 				onchange={() => (puzzleCount = sheetCount)}
 			/>
 		</div>
-		{#if !booklet}
-			<div class="field">
-				<label for="per-sheet">Puzles por hoja</label>
-				<select id="per-sheet" bind:value={perSheet}>
-					{#each PER_SHEET_OPTIONS as option}
-						<option value={option}>{option}</option>
-					{/each}
-				</select>
-			</div>
-		{/if}
+		<div class="field">
+			<label for="per-sheet">Puzles por hoja</label>
+			<select id="per-sheet" bind:value={perSheet}>
+				{#each PER_SHEET_OPTIONS as option}
+					<option value={option}>{option}</option>
+				{/each}
+			</select>
+		</div>
 	</div>
 
 	{#if cutGuides}
@@ -388,16 +385,18 @@
 
 	<p class="hint">
 		{#if booklet}
-			Cuadernillo de {sheetCount} {sheetCount === 1 ? 'hoja' : 'hojas'}, con un puzle por página.
-			Las palabras se reparten entre las sopas y los crucigramas.
+			{sheetCount} {sheetCount === 1 ? 'hoja' : 'hojas'} con puzles variados. Las palabras se
+			reparten entre las sopas y los crucigramas.
 		{:else if mode === 'sudoku' || mode === 'kakuro' || mode === 'calcudoku' || mode === 'laberinto' || mode === 'mathcross'}
 			Cada {puzzleNoun(mode)} se genera al momento y es distinto.
 		{:else}
 			Las palabras se reparten entre {mode === 'crucigrama' ? 'los crucigramas' : 'las sopas'},
 			sin repetir.
 		{/if}
-		{#if !booklet && perSheet > 1}
-			Cada hoja lleva {perSheet} {puzzleNounPlural(mode)}.
+		{#if perSheet > 1}
+			Cada hoja lleva {booklet
+				? `${perSheet} puzles`
+				: `${perSheet} ${puzzleNounPlural(mode)}`}.
 		{/if}
 	</p>
 
