@@ -75,7 +75,7 @@ test('la misma semilla repite el puzle y otra semilla lo cambia', () => {
 });
 
 test('la dificultad limita el tamaño de las cajas', () => {
-	const limits = { facil: 3, medio: 4, dificil: 5 };
+	const limits = { principiante: 2, facil: 3, medio: 4, dificil: 5 };
 	for (const level of KILLER_LEVELS) {
 		const puzzle = makeKillerSudoku(level.id, 7);
 		const max = Math.max(...puzzle.cages.map((cage) => cage.cells.length));
@@ -97,13 +97,21 @@ test('la dificultad limita el tamaño de las cajas', () => {
 	}
 });
 
-test('ofrece tres niveles con pistas de partida crecientes', () => {
+test('destapa las mismas pistas que un sudoku normal en cada nivel', () => {
 	assert.deepEqual(
 		KILLER_LEVELS.map((level) => level.label),
-		['Fácil', 'Medio', 'Difícil']
+		['Principiante', 'Fácil', 'Medio', 'Difícil']
 	);
-	for (let index = 1; index < KILLER_LEVELS.length; index++) {
-		assert.ok(KILLER_LEVELS[index].startGivens > KILLER_LEVELS[index - 1].startGivens);
+	assert.deepEqual(
+		KILLER_LEVELS.map((level) => level.clues),
+		[45, 40, 30, 25]
+	);
+	for (const level of KILLER_LEVELS) {
+		for (const seed of [1, 2, 3]) {
+			const puzzle = makeKillerSudoku(level.id, seed);
+			const givens = puzzle.givens.filter(Boolean).length;
+			assert.equal(givens, level.clues, `${level.id} con semilla ${seed}`);
+		}
 	}
 });
 

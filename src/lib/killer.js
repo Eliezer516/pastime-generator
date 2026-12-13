@@ -6,16 +6,19 @@
 
 import { random } from './wordsearch.js';
 
+// Cada nivel destapa la misma cantidad de casillas que un sudoku normal:
+// 45 en principiante, 40 en fácil, 30 en medio y 25 en difícil. Las cajas más
+// grandes (y por tanto con sumas menos evidentes) suben un poco más la dificultad.
 export const KILLER_LEVELS = [
-	{ id: 'facil', label: 'Fácil', maxCage: 3, sizes: [1, 2, 2, 3], startGivens: 2 },
-	{ id: 'medio', label: 'Medio', maxCage: 4, sizes: [1, 2, 3, 3, 4], startGivens: 4 },
-	{ id: 'dificil', label: 'Difícil', maxCage: 5, sizes: [2, 3, 4, 4, 5], startGivens: 6 }
+	{ id: 'principiante', label: 'Principiante', maxCage: 2, sizes: [1, 2, 2], clues: 45 },
+	{ id: 'facil', label: 'Fácil', maxCage: 3, sizes: [1, 2, 2, 3], clues: 40 },
+	{ id: 'medio', label: 'Medio', maxCage: 4, sizes: [1, 2, 3, 3, 4], clues: 30 },
+	{ id: 'dificil', label: 'Difícil', maxCage: 5, sizes: [2, 3, 4, 4, 5], clues: 25 }
 ];
 
 const SIZE = 9;
 const CELLS = SIZE * SIZE;
 const MAX_ATTEMPTS = 18;
-const MAX_GIVENS = 18;
 const NODE_LIMIT = 30000;
 const DIRECTIONS = [
 	[-1, 0],
@@ -374,48 +377,80 @@ function addGiven(puzzle) {
 	return null;
 }
 
+// Destapa casillas hasta llegar al número de pistas del nivel. Primero se
+// evita completar una caja para que su suma siga aportando información; si
+// hiciera falta, se completa alguna.
+function revealToTarget(puzzle, target, rand) {
+	const current = puzzle.givens.filter(Boolean).length;
+	if (current >= target) return puzzle;
+
+	const hidden = [];
+	for (let index = 0; index < CELLS; index++) {
+		if (!puzzle.givens[index]) hidden.push(index);
+	}
+	shuffle(hidden, rand);
+
+	const givens = [...puzzle.givens];
+	const hiddenPerCage = puzzle.cages.map((cage) =>
+		cage.cells.reduce((total, cell) => total + (givens[cell] ? 0 : 1), 0)
+	);
+	let revealed = current;
+
+	for (const cell of hidden) {
+		if (revealed >= target) break;
+		const cage = puzzle.cageOf[cell];
+		if (hiddenPerCage[cage] <= 1) continue;
+		givens[cell] = puzzle.solution[cell];
+		hiddenPerCage[cage]--;
+		revealed++;
+	}
+
+	for (const cell of hidden) {
+		if (revealed >= target) break;
+		if (givens[cell]) continue;
+		givens[cell] = puzzle.solution[cell];
+		revealed++;
+	}
+
+	return { ...puzzle, givens };
+}
+
 export function makeKillerSudoku(level = 'medio', seed = 1, options = {}) {
 	const config = levelConfig(level);
 	const rand = random(hashSeed(seed));
 	const nodeLimit = options.nodeLimit ?? NODE_LIMIT;
-	const maxGivens = options.maxGivens ?? MAX_GIVENS;
-	const startGivens = options.startGivens ?? config.startGivens;
+	const targetClues = options.clues ?? config.clues;
 	let fallback = null;
 
 	for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
 		const solution = makeSolution(rand);
-		let puzzle = buildPuzzle(solution, partition(solution, config, rand));
+		const cages = partition(solution, config, rand);
+		// Se destapan las pistas del nivel antes de comprobar la solución: así el
+		// solucionador trabaja con el mismo tablero que se va a imprimir y la
+		// comprobación es mucho más rápida que partiendo de cero pistas.
+		const puzzle = revealToTarget(
+			buildPuzzle(solution, cages),
+			targetClues,
+			rand
+		);
 		fallback = puzzle;
 
-		// Unas pocas pistas de partida evitan las comprobaciones más costosas:
-		// con dos números la solución suele cerrarse enseguida.
-		for (let given = 0; given < startGivens; given++) {
-			const next = addGiven(puzzle);
-			if (!next) break;
-			puzzle = next;
-		}
-
-		for (let added = 0; added <= maxGivens; added++) {
-			const { count, aborted, nodes } = countSolutions(puzzle, 2, nodeLimit);
-			if (!aborted && count === 1) {
-				if (typeof process !== 'undefined' && process.env?.KILLER_DEBUG) {
-					console.log('killer', level, seed, {
-						attempt,
-						givens: puzzle.givens.filter(Boolean).length,
-						cages: puzzle.cages.length,
-						nodes
-					});
-				}
-				return puzzle;
+		const { count, aborted, nodes } = countSolutions(puzzle, 2, nodeLimit);
+		if (!aborted && count === 1) {
+			if (typeof process !== 'undefined' && process.env?.KILLER_DEBUG) {
+				console.log('killer', level, seed, {
+					attempt,
+					givens: puzzle.givens.filter(Boolean).length,
+					cages: puzzle.cages.length,
+					nodes
+				});
 			}
-			const next = addGiven(puzzle);
-			if (!next) break;
-			puzzle = next;
+			return puzzle;
 		}
-		fallback = puzzle;
 	}
 
-	// Garantía final: se añaden pistas hasta que la solución sea única.
+	// Garantía final: si ninguna partición cierra con las pistas del nivel, se
+	// añaden las mínimas para que la solución sea única.
 	let repair = fallback;
 	while (repair) {
 		const { count, aborted } = countSolutions(repair, 2, nodeLimit);
