@@ -3,6 +3,7 @@
 	import Sheet from './Sheet.svelte';
 	import { mm, plural, puzzleNoun, puzzleNounPlural, sheetName } from '#lib/format.js';
 	import { pageLayout } from '#lib/layout.js';
+	import { puzzleMarginFor } from '#lib/sizing.js';
 
 	let {
 		paper,
@@ -13,15 +14,18 @@
 		withAnswers,
 		puzzleTotal,
 		sheetWidth,
+		puzzleMargin = null,
 		printable,
 		booklet = false,
 		guideHorizontal = false,
 		guideVertical = false,
 		wordPuzzleCount = 0,
 		sudokuLevelLabel,
+		killerLevelLabel,
 		kakuroSize,
 		calcudokuSize,
 		calcudokuLevelLabel,
+		shikakuSize,
 		mazeSize,
 		mazeLevelLabel,
 		mathLevelLabel,
@@ -29,6 +33,7 @@
 	} = $props();
 
 	const perSheet = $derived(pages.length ? pages[0].length : 1);
+	const marginMm = $derived(puzzleMarginFor(paper, puzzleMargin, perSheet));
 
 	const wordEntries = $derived(
 		pages.flat().filter((entry) => entry.variant === 'sopa' || entry.variant === 'crucigrama')
@@ -79,6 +84,33 @@
 		// «Soluciones» añade una línea a la cabecera; se reduce un poco la
 		// cuadrícula para que cada hoja de soluciones siga cabiendo en una página.
 		return Math.max(12, gridMax - 4);
+	}
+
+	// La vista previa dibuja la hoja a una escala distinta de la de impresión:
+	// los milímetros CSS son más grandes que los del papel reducido. Este
+	// factor ajusta las cuadrículas para que guarden la misma proporción que al
+	// imprimir y no se salgan de su celda en las hojas con dos o cuatro puzles.
+	function previewScale(node, paperWidth) {
+		const cssPxPerMm = 96 / 25.4;
+		const apply = () => {
+			if (!node.clientWidth) return;
+			node.style.setProperty(
+				'--grid-scale',
+				String(node.clientWidth / ((paperWidth || 210) * cssPxPerMm))
+			);
+		};
+		const observer = new ResizeObserver(apply);
+		observer.observe(node);
+		apply();
+		return {
+			update(nextWidth) {
+				paperWidth = nextWidth;
+				apply();
+			},
+			destroy() {
+				observer.disconnect();
+			}
+		};
 	}
 
 	function slideLabel(slide) {
@@ -145,8 +177,11 @@
 
 {#snippet pageView(page, solutions)}
 	{@const layout = pageLayout(page.length)}
-	<div class="sheet-page">
-		<div class="page-grid" style="--cols: {layout.cols}; --rows: {layout.rows}">
+	<div class="sheet-page" use:previewScale={paper.w}>
+		<div
+			class="page-grid"
+			style="--cols: {layout.cols}; --rows: {layout.rows}; --cell-pad: {(marginMm * layout.cols * 100) / paper.w}%"
+		>
 			{#each page as item, itemIndex (itemIndex)}
 				<div class="sheet-cell">
 					<Sheet
@@ -200,10 +235,14 @@
 						{#if perSheet > 1}· {perSheet} por hoja{/if}
 						{#if variant === 'sudoku'}
 							· {sudokuLevelLabel}
+						{:else if variant === 'killer'}
+							· {killerLevelLabel}
 						{:else if variant === 'kakuro'}
 							· {kakuroSize} × {kakuroSize}
 						{:else if variant === 'calcudoku'}
 							· {calcudokuSize} × {calcudokuSize} · {calcudokuLevelLabel}
+						{:else if variant === 'shikaku'}
+							· {shikakuSize} × {shikakuSize}
 						{:else if variant === 'laberinto'}
 							· {mazeSize} × {mazeSize} · {mazeLevelLabel}
 						{:else if variant === 'mathcross'}
@@ -310,10 +349,14 @@
 					{/if}
 				{:else if variant === 'sudoku'}
 					Preparando sudokus…
+				{:else if variant === 'killer'}
+					Preparando killer sudokus…
 				{:else if variant === 'kakuro'}
 					Preparando kakuros…
 				{:else if variant === 'calcudoku'}
 					Preparando calcudokus…
+				{:else if variant === 'shikaku'}
+					Preparando shikakus…
 				{:else if variant === 'laberinto'}
 					Preparando laberintos…
 				{:else if variant === 'mathcross'}
@@ -439,7 +482,7 @@
 		display: flex;
 		width: min(100%, var(--sheet-width, 520px));
 		aspect-ratio: var(--paper-ratio, 210 / 297);
-		padding: 4.5%;
+		padding: 0;
 		background: #fff;
 		border: 1px solid var(--line);
 		border-radius: 2px;
@@ -450,7 +493,7 @@
 		display: grid;
 		grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
 		grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr));
-		gap: 3%;
+		gap: 0;
 		width: 100%;
 		height: 100%;
 	}
@@ -478,6 +521,7 @@
 		justify-content: center;
 		min-width: 0;
 		min-height: 0;
+		padding: var(--cell-pad, 0);
 	}
 	.open {
 		position: absolute;
@@ -731,11 +775,13 @@
 			border: 0;
 			border-radius: 0;
 			box-shadow: none;
+			/* Al imprimir, las medidas en milímetros ya son las reales. */
+			--grid-scale: 1 !important;
 		}
 		.page-grid {
 			height: auto;
-			min-height: calc(var(--page-h, 297mm) - 2 * var(--page-margin, 10mm));
-			gap: 3mm;
+			min-height: var(--page-h, 297mm);
+			gap: 0;
 			align-content: center;
 		}
 		.sheet-cell {

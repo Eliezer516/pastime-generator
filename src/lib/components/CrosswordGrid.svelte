@@ -36,7 +36,7 @@
 	<div
 		class="grid"
 		class:dim={solutions}
-		style="--cols: {puzzle.width}; --grid-max: {gridMax}mm"
+		style="--cols: {puzzle.width}; --grid-max: calc({gridMax}mm * var(--grid-scale, 1))"
 		aria-hidden="true"
 	>
 		{#each puzzle.cells as row, r}

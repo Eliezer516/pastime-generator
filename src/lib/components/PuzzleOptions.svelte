@@ -1,8 +1,10 @@
 <script>
 	import { PAPERS } from '#lib/paper.js';
 	import { SUDOKU_LEVELS } from '#lib/sudoku.js';
+	import { KILLER_LEVELS } from '#lib/killer.js';
 	import { KAKURO_SIZES } from '#lib/kakuro.js';
 	import { CALCUDOKU_LEVELS, CALCUDOKU_SIZES } from '#lib/calcudoku.js';
+	import { SHIKAKU_SIZES } from '#lib/shikaku.js';
 	import { MAZE_LEVELS, MAZE_SIZES } from '#lib/maze.js';
 	import { MATH_LEVELS } from '#lib/mathcross.js';
 	import {
@@ -26,9 +28,11 @@
 		paperId = $bindable('a4'),
 		difficulty = $bindable('normal'),
 		sudokuLevel = $bindable('easy'),
+		killerLevel = $bindable('medio'),
 		kakuroSize = $bindable(10),
 		calcudokuSize = $bindable(6),
 		calcudokuLevel = $bindable('medio'),
+		shikakuSize = $bindable(8),
 		mazeSize = $bindable(12),
 		mazeLevel = $bindable('medio'),
 		mathLevel = $bindable('medio'),
@@ -36,6 +40,7 @@
 		manualSize = $bindable(15),
 		puzzleCount = $bindable(1),
 		perSheet = $bindable(1),
+		margin = $bindable('auto'),
 		booklet = $bindable(false),
 		guideHorizontal = $bindable(false),
 		guideVertical = $bindable(false),
@@ -105,10 +110,14 @@
 			<p class="hint">Solo palabras cruzadas, sin preguntas.</p>
 		{:else if mode === 'sudoku'}
 			<p class="hint">Cuadrícula de 9 × 9 con solución.</p>
+		{:else if mode === 'killer'}
+			<p class="hint">Cuadrícula de 9 × 9 con cajas que suman la cifra indicada.</p>
 		{:else if mode === 'kakuro'}
 			<p class="hint">Sumas en filas y columnas sin repetir del 1 al 9.</p>
 		{:else if mode === 'calcudoku'}
 			<p class="hint">Cada caja indica la operación y el resultado que debe alcanzar.</p>
+		{:else if mode === 'shikaku'}
+			<p class="hint">Divide la cuadrícula en rectángulos: cada pista indica su área.</p>
 		{:else if mode === 'laberinto'}
 			<p class="hint">Entrada arriba a la izquierda y salida abajo a la derecha.</p>
 		{:else if mode === 'mathcross'}
@@ -129,8 +138,8 @@
 				{/each}
 			</select>
 			<p class="hint">
-				Combina sopas, crucigramas, sudokus, kakuros, calcudokus, laberintos y crucigramas
-				matemáticos en secuencia, empezando por este tipo.
+				Combina sopas, crucigramas, sudokus, killer sudokus, kakuros, calcudokus, shikakus,
+				laberintos y crucigramas matemáticos en secuencia, empezando por este tipo.
 			</p>
 		</div>
 	{/if}
@@ -168,6 +177,15 @@
 					{/each}
 				</select>
 			</div>
+		{:else if !booklet && mode === 'killer'}
+			<div class="field">
+				<label for="killer-level">Dificultad</label>
+				<select id="killer-level" bind:value={killerLevel}>
+					{#each KILLER_LEVELS as level}
+						<option value={level.id}>{level.label}</option>
+					{/each}
+				</select>
+			</div>
 		{:else if !booklet && mode === 'kakuro'}
 			<div class="field">
 				<label for="kakuro-size">Cuadrícula</label>
@@ -183,6 +201,15 @@
 				<select id="calcudoku-level" bind:value={calcudokuLevel}>
 					{#each CALCUDOKU_LEVELS as level}
 						<option value={level.id}>{level.label}</option>
+					{/each}
+				</select>
+			</div>
+		{:else if !booklet && mode === 'shikaku'}
+			<div class="field">
+				<label for="shikaku-size">Cuadrícula</label>
+				<select id="shikaku-size" bind:value={shikakuSize}>
+					{#each SHIKAKU_SIZES as size}
+						<option value={size.id}>{size.label}</option>
 					{/each}
 				</select>
 			</div>
@@ -207,6 +234,18 @@
 		{/if}
 	</div>
 
+	<div class="field">
+		<label for="margin">Margen de cada puzle</label>
+		<select id="margin" bind:value={margin}>
+			<option value="auto">Automático</option>
+			<option value="5">5 mm</option>
+			<option value="10">10 mm</option>
+			<option value="15">15 mm</option>
+			<option value="20">20 mm</option>
+		</select>
+		<p class="hint">Espacio en blanco alrededor de cada puzle, también entre puzles.</p>
+	</div>
+
 	{#if booklet}
 		<div class="row">
 			<div class="field">
@@ -226,13 +265,23 @@
 				</select>
 			</div>
 		</div>
-		<div class="field">
-			<label for="kakuro-size">Cuadrícula de kakuros</label>
-			<select id="kakuro-size" bind:value={kakuroSize}>
-				{#each KAKURO_SIZES as size}
-					<option value={size.id}>{size.label}</option>
-				{/each}
-			</select>
+		<div class="row">
+			<div class="field">
+				<label for="killer-level">Dificultad de killer sudokus</label>
+				<select id="killer-level" bind:value={killerLevel}>
+					{#each KILLER_LEVELS as level}
+						<option value={level.id}>{level.label}</option>
+					{/each}
+				</select>
+			</div>
+			<div class="field">
+				<label for="kakuro-size">Cuadrícula de kakuros</label>
+				<select id="kakuro-size" bind:value={kakuroSize}>
+					{#each KAKURO_SIZES as size}
+						<option value={size.id}>{size.label}</option>
+					{/each}
+				</select>
+			</div>
 		</div>
 		<div class="row">
 			<div class="field">
@@ -251,6 +300,14 @@
 					{/each}
 				</select>
 			</div>
+		</div>
+		<div class="field">
+			<label for="shikaku-size">Cuadrícula de shikakus</label>
+			<select id="shikaku-size" bind:value={shikakuSize}>
+				{#each SHIKAKU_SIZES as size}
+					<option value={size.id}>{size.label}</option>
+				{/each}
+			</select>
 		</div>
 		<div class="row">
 			<div class="field">
@@ -387,7 +444,7 @@
 		{#if booklet}
 			{sheetCount} {sheetCount === 1 ? 'hoja' : 'hojas'} con puzles variados. Las palabras se
 			reparten entre las sopas y los crucigramas.
-		{:else if mode === 'sudoku' || mode === 'kakuro' || mode === 'calcudoku' || mode === 'laberinto' || mode === 'mathcross'}
+		{:else if mode === 'sudoku' || mode === 'killer' || mode === 'kakuro' || mode === 'calcudoku' || mode === 'shikaku' || mode === 'laberinto' || mode === 'mathcross'}
 			Cada {puzzleNoun(mode)} se genera al momento y es distinto.
 		{:else}
 			Las palabras se reparten entre {mode === 'crucigrama' ? 'los crucigramas' : 'las sopas'},

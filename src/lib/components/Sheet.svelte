@@ -2,8 +2,10 @@
 	import Grid from './Grid.svelte';
 	import CrosswordGrid from './CrosswordGrid.svelte';
 	import SudokuGrid from './SudokuGrid.svelte';
+	import KillerGrid from './KillerGrid.svelte';
 	import KakuroGrid from './KakuroGrid.svelte';
 	import CalcudokuGrid from './CalcudokuGrid.svelte';
+	import ShikakuGrid from './ShikakuGrid.svelte';
 	import MazeGrid from './MazeGrid.svelte';
 	import MathCrossGrid from './MathCrossGrid.svelte';
 	import { answerCells } from '#lib/wordsearch.js';
@@ -31,7 +33,7 @@
 	class="sheet"
 	class:compact
 	class:mathcross-sheet={variant === 'mathcross'}
-	style="--grid-max: {gridMax}mm"
+	style="--grid-max: calc({gridMax}mm * var(--grid-scale, 1))"
 >
 	{#if label || title}
 		<header class="head">
@@ -43,10 +45,14 @@
 	<div class="board">
 		{#if variant === 'sudoku'}
 			<SudokuGrid puzzle={puzzle.puzzle} solution={puzzle.solution} {solutions} {gridMax} />
+		{:else if variant === 'killer'}
+			<KillerGrid {puzzle} {solutions} {gridMax} />
 		{:else if variant === 'kakuro'}
 			<KakuroGrid {puzzle} {solutions} {gridMax} />
 		{:else if variant === 'calcudoku'}
 			<CalcudokuGrid {puzzle} {solutions} {gridMax} />
+		{:else if variant === 'shikaku'}
+			<ShikakuGrid {puzzle} {solutions} {gridMax} />
 		{:else if variant === 'laberinto'}
 			<MazeGrid {puzzle} {solutions} {gridMax} />
 		{:else if variant === 'mathcross'}
@@ -82,7 +88,7 @@
 	}
 	.board {
 		container-type: inline-size;
-		width: min(100%, max(var(--grid-max, 0mm), 76mm));
+		width: min(100%, max(var(--grid-max, 0mm), calc(76mm * var(--grid-scale, 1))));
 		margin-inline: auto;
 	}
 	.board > * + * {

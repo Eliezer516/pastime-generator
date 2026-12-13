@@ -9,7 +9,7 @@
 {#if puzzle && solution}
 	<div
 		class="sudoku"
-		style="--grid-max: {gridMax}mm"
+		style="--grid-max: calc({gridMax}mm * var(--grid-scale, 1))"
 		role="img"
 		aria-label={solutions ? 'Solución del sudoku' : 'Sudoku de 9 por 9'}
 	>

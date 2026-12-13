@@ -23,7 +23,7 @@
 {#if puzzle}
 	<div
 		class="calcudoku"
-		style="--grid-max: {gridMax}mm; --cols: {puzzle.size}"
+		style="--grid-max: calc({gridMax}mm * var(--grid-scale, 1)); --cols: {puzzle.size}"
 		role="img"
 		aria-label={solutions
 			? 'Solución del calcudoku: cada fila y columna con los números sin repetir'

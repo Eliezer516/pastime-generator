@@ -2,8 +2,10 @@ export const MODES = [
 	'sopa',
 	'crucigrama',
 	'sudoku',
+	'killer',
 	'kakuro',
 	'calcudoku',
+	'shikaku',
 	'laberinto',
 	'mathcross'
 ];
@@ -14,8 +16,10 @@ const NOUNS = {
 	sopa: { singular: 'sopa', plural: 'sopas', title: 'Sopa de letras' },
 	crucigrama: { singular: 'crucigrama', plural: 'crucigramas', title: 'Crucigrama' },
 	sudoku: { singular: 'sudoku', plural: 'sudokus', title: 'Sudoku' },
+	killer: { singular: 'killer sudoku', plural: 'killer sudokus', title: 'Killer Sudoku' },
 	kakuro: { singular: 'kakuro', plural: 'kakuros', title: 'Kakuro' },
 	calcudoku: { singular: 'calcudoku', plural: 'calcudokus', title: 'Calcudoku' },
+	shikaku: { singular: 'shikaku', plural: 'shikakus', title: 'Shikaku' },
 	laberinto: { singular: 'laberinto', plural: 'laberintos', title: 'Laberinto' },
 	mathcross: {
 		singular: 'crucigrama matemático',

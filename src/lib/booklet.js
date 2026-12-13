@@ -1,6 +1,6 @@
 import { MODES } from './format.js';
 
-// En el modo variado se mezclan los siete tipos en este orden, repartidos
+// En el modo variado se mezclan los nueve tipos en este orden, repartidos
 // entre las hojas según los puzles que quepan en cada una.
 const ORDER = MODES;
 

@@ -10,9 +10,11 @@
 		paperId = $bindable(),
 		difficulty = $bindable(),
 		sudokuLevel = $bindable(),
+		killerLevel = $bindable(),
 		kakuroSize = $bindable(),
 		calcudokuSize = $bindable(),
 		calcudokuLevel = $bindable(),
+		shikakuSize = $bindable(),
 		mazeSize = $bindable(),
 		mazeLevel = $bindable(),
 		mathLevel = $bindable(),
@@ -20,6 +22,7 @@
 		manualSize = $bindable(),
 		puzzleCount = $bindable(),
 		perSheet = $bindable(1),
+		margin = $bindable('auto'),
 		booklet = $bindable(false),
 		guideHorizontal = $bindable(false),
 		guideVertical = $bindable(false),
@@ -108,9 +111,11 @@
 			bind:paperId
 			bind:difficulty
 			bind:sudokuLevel
+			bind:killerLevel
 			bind:kakuroSize
 			bind:calcudokuSize
 			bind:calcudokuLevel
+			bind:shikakuSize
 			bind:mazeSize
 			bind:mazeLevel
 			bind:mathLevel
@@ -118,6 +123,7 @@
 			bind:manualSize
 			bind:puzzleCount
 			bind:perSheet
+			bind:margin
 			bind:booklet
 			bind:guideHorizontal
 			bind:guideVertical

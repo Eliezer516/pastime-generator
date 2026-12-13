@@ -32,7 +32,7 @@
 {#if puzzle}
 	<div
 		class="maze"
-		style="--grid-max: {gridMax}mm"
+		style="--grid-max: calc({gridMax}mm * var(--grid-scale, 1))"
 		role="img"
 		aria-label={solutions
 			? 'Solución del laberinto: camino desde la entrada hasta la salida'

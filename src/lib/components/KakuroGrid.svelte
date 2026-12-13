@@ -5,7 +5,7 @@
 {#if puzzle}
 	<div
 		class="kakuro"
-		style="--grid-max: {gridMax}mm; --cols: {puzzle.width}"
+		style="--grid-max: calc({gridMax}mm * var(--grid-scale, 1)); --cols: {puzzle.width}"
 		role="img"
 		aria-label={solutions ? 'Solución del kakuro' : 'Kakuro con sumas en filas y columnas'}
 	>

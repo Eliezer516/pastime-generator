@@ -7,7 +7,7 @@
 {#if puzzle}
 	<div
 		class="mathcross"
-		style="--cols: {puzzle.width}; --aspect: {puzzle.width / puzzle.height}; --grid-max: {gridMax}mm"
+		style="--cols: {puzzle.width}; --aspect: {puzzle.width / puzzle.height}; --grid-max: calc({gridMax}mm * var(--grid-scale, 1))"
 		role="img"
 		aria-label={solutions
 			? 'Solución del crucigrama matemático: todas las casillas completas y las operaciones correctas'

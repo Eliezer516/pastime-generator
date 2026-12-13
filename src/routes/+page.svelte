@@ -7,15 +7,17 @@
 	import { PRESETS } from '#lib/ai.js';
 	import { makeCrossword } from '#lib/crossword.js';
 	import { makeSudoku, SUDOKU_LEVELS } from '#lib/sudoku.js';
+	import { makeKillerSudoku, KILLER_LEVELS } from '#lib/killer.js';
 	import { makeKakuro, KAKURO_SIZES } from '#lib/kakuro.js';
 	import { makeCalcudoku, CALCUDOKU_LEVELS, CALCUDOKU_SIZES } from '#lib/calcudoku.js';
+	import { makeShikaku, SHIKAKU_SIZES } from '#lib/shikaku.js';
 	import { makeMaze, MAZE_LEVELS, MAZE_SIZES } from '#lib/maze.js';
 	import { makeMathCross, MATH_LEVELS } from '#lib/mathcross.js';
 	import { autoSize, clampWordsPerPuzzle, cleanWords, makePuzzle, splitWords } from '#lib/wordsearch.js';
 	import { BOOKLET_TITLE, MODES, defaultTitle } from '#lib/format.js';
 	import { PER_SHEET_OPTIONS, pageLayout, showsCutGuides } from '#lib/layout.js';
 	import { bookletKinds, wordPages } from '#lib/booklet.js';
-	import { gridMaxFor, isCompactPaper, pageMarginFor } from '#lib/sizing.js';
+	import { gridMaxFor, isCompactPaper } from '#lib/sizing.js';
 
 	const DEFAULT_WORDS = [
 		'SOL',
@@ -40,14 +42,17 @@
 	let manualSize = $state(15);
 	let difficulty = $state('normal');
 	let sudokuLevel = $state('easy');
+	let killerLevel = $state('medio');
 	let kakuroSize = $state(10);
 	let calcudokuSize = $state(6);
 	let calcudokuLevel = $state('medio');
+	let shikakuSize = $state(8);
 	let mazeSize = $state(12);
 	let mazeLevel = $state('medio');
 	let mathLevel = $state('medio');
 	let puzzleCount = $state(1);
 	let perSheet = $state(1);
+	let margin = $state('auto');
 	let booklet = $state(false);
 	let guideHorizontal = $state(false);
 	let guideVertical = $state(false);
@@ -76,6 +81,9 @@
 	const sudokuLevelLabel = $derived(
 		SUDOKU_LEVELS.find((level) => level.id === sudokuLevel)?.label ?? 'Fácil'
 	);
+	const killerLevelLabel = $derived(
+		KILLER_LEVELS.find((level) => level.id === killerLevel)?.label ?? 'Medio'
+	);
 	const calcudokuLevelLabel = $derived(
 		CALCUDOKU_LEVELS.find((level) => level.id === calcudokuLevel)?.label ?? 'Medio'
 	);
@@ -90,6 +98,13 @@
 			? generateSudokus(puzzleTotal, sudokuLevel, seed)
 			: []
 	);
+	const killerPuzzles = $derived(
+		mode === 'killer' && !booklet && ready
+			? Array.from({ length: puzzleTotal }, (_, index) =>
+					makeKillerSudoku(killerLevel, seed + index * 7919)
+				)
+			: []
+	);
 	const kakuroPuzzles = $derived(
 		mode === 'kakuro' && !booklet && ready
 			? Array.from({ length: puzzleTotal }, (_, index) =>
@@ -101,6 +116,13 @@
 		mode === 'calcudoku' && !booklet && ready
 			? Array.from({ length: puzzleTotal }, (_, index) =>
 					makeCalcudoku(calcudokuSize, calcudokuLevel, seed + index * 7919)
+				)
+			: []
+	);
+	const shikakuPuzzles = $derived(
+		mode === 'shikaku' && !booklet && ready
+			? Array.from({ length: puzzleTotal }, (_, index) =>
+					makeShikaku(shikakuSize, seed + index * 7919)
 				)
 			: []
 	);
@@ -142,12 +164,18 @@
 		return bookletModes.map((kind, index) => {
 			const puzzleSeed = seed + index * 7919;
 			if (kind === 'sudoku') return { variant: kind, puzzle: makeSudoku(sudokuLevel) };
+			if (kind === 'killer') {
+				return { variant: kind, puzzle: makeKillerSudoku(killerLevel, puzzleSeed) };
+			}
 			if (kind === 'kakuro') return { variant: kind, puzzle: makeKakuro(kakuroSize, puzzleSeed) };
 			if (kind === 'calcudoku') {
 				return {
 					variant: kind,
 					puzzle: makeCalcudoku(calcudokuSize, calcudokuLevel, puzzleSeed)
 				};
+			}
+			if (kind === 'shikaku') {
+				return { variant: kind, puzzle: makeShikaku(shikakuSize, puzzleSeed) };
 			}
 			if (kind === 'laberinto') {
 				return { variant: kind, puzzle: makeMaze(mazeSize, mazeLevel, puzzleSeed) };
@@ -171,15 +199,19 @@
 	const sheetPuzzles = $derived(
 		mode === 'sudoku'
 			? sudokuPuzzles
-			: mode === 'kakuro'
-				? kakuroPuzzles
-				: mode === 'calcudoku'
-					? calcudokuPuzzles
-					: mode === 'laberinto'
-						? mazePuzzles
-						: mode === 'mathcross'
-							? mathPuzzles
-							: puzzles
+			: mode === 'killer'
+				? killerPuzzles
+				: mode === 'kakuro'
+					? kakuroPuzzles
+					: mode === 'calcudoku'
+						? calcudokuPuzzles
+						: mode === 'shikaku'
+							? shikakuPuzzles
+							: mode === 'laberinto'
+								? mazePuzzles
+								: mode === 'mathcross'
+									? mathPuzzles
+									: puzzles
 	);
 	const printable = $derived.by(() => {
 		if (booklet) {
@@ -188,8 +220,10 @@
 				bookletEntries.every(
 					(entry) =>
 						entry.variant === 'sudoku' ||
+						entry.variant === 'killer' ||
 						entry.variant === 'kakuro' ||
 						entry.variant === 'calcudoku' ||
+						entry.variant === 'shikaku' ||
 						entry.variant === 'laberinto' ||
 						entry.variant === 'mathcross' ||
 						entry.puzzle.placed.length > 0
@@ -197,8 +231,10 @@
 			);
 		}
 		if (mode === 'sudoku') return sudokuPuzzles.length > 0;
+		if (mode === 'killer') return killerPuzzles.length > 0;
 		if (mode === 'kakuro') return kakuroPuzzles.length > 0;
 		if (mode === 'calcudoku') return calcudokuPuzzles.length > 0;
+		if (mode === 'shikaku') return shikakuPuzzles.length > 0;
 		if (mode === 'laberinto') return mazePuzzles.length > 0;
 		if (mode === 'mathcross') return mathPuzzles.length > 0;
 		return puzzles?.some((puzzle) => puzzle.placed.length) ?? false;
@@ -212,9 +248,9 @@
 	);
 	const sheetWidth = $derived(Math.round(Math.min(680, Math.max(320, paper.w * 3.2))));
 	const compactPaper = $derived(isCompactPaper(paper));
-	const pageMargin = $derived(pageMarginFor(paper));
+	const puzzleMargin = $derived(margin === 'auto' ? null : Number(margin));
 	const gridMax = $derived(
-		gridMaxFor({ mode, puzzles: sheetPuzzles ?? [], perSheet, paper, withHint })
+		gridMaxFor({ mode, puzzles: sheetPuzzles ?? [], perSheet, paper, withHint, margin: puzzleMargin })
 	);
 	const crowdedPaper = $derived(
 		compactPaper &&
@@ -237,7 +273,8 @@
 							puzzles: [entry.puzzle],
 							perSheet: layout.count,
 							paper,
-							withHint
+							withHint,
+							margin: puzzleMargin
 						}),
 						hint:
 							entry.variant === 'crucigrama' && withHint
@@ -265,7 +302,8 @@
 									puzzles: [puzzle],
 									perSheet: layout.count,
 									paper,
-									withHint
+									withHint,
+									margin: puzzleMargin
 								})
 							: gridMax,
 					hint: mode === 'crucigrama' && withHint ? (puzzle.placed[0] ?? null) : null
@@ -295,6 +333,9 @@
 				if (SUDOKU_LEVELS.some((level) => level.id === saved.sudokuLevel)) {
 					sudokuLevel = saved.sudokuLevel;
 				}
+				if (KILLER_LEVELS.some((level) => level.id === saved.killerLevel)) {
+					killerLevel = saved.killerLevel;
+				}
 				if (KAKURO_SIZES.some((size) => size.id === saved.kakuroSize)) {
 					kakuroSize = saved.kakuroSize;
 				}
@@ -303,6 +344,9 @@
 				}
 				if (CALCUDOKU_LEVELS.some((level) => level.id === saved.calcudokuLevel)) {
 					calcudokuLevel = saved.calcudokuLevel;
+				}
+				if (SHIKAKU_SIZES.some((size) => size.id === saved.shikakuSize)) {
+					shikakuSize = saved.shikakuSize;
 				}
 				if (MAZE_SIZES.some((size) => size.id === saved.mazeSize)) {
 					mazeSize = saved.mazeSize;
@@ -317,6 +361,12 @@
 					puzzleCount = Math.max(1, Math.round(saved.puzzleCount));
 				}
 				if (PER_SHEET_OPTIONS.includes(saved.perSheet)) perSheet = saved.perSheet;
+				if (typeof saved.margin === 'string') {
+					const numeric = Number(saved.margin);
+					if (saved.margin === 'auto' || (Number.isFinite(numeric) && numeric >= 0 && numeric <= 40)) {
+						margin = saved.margin;
+					}
+				}
 				if (typeof saved.booklet === 'boolean') booklet = saved.booklet;
 				if (typeof saved.guideHorizontal === 'boolean') guideHorizontal = saved.guideHorizontal;
 				if (typeof saved.guideVertical === 'boolean') guideVertical = saved.guideVertical;
@@ -338,7 +388,7 @@
 
 	$effect(() => {
 		const style = document.createElement('style');
-		style.textContent = `:root { --page-w: ${paper.w}mm; --page-h: ${paper.h}mm; --page-margin: ${pageMargin}mm; } @page { size: ${paper.w}mm ${paper.h}mm; margin: ${pageMargin}mm; }`;
+		style.textContent = `:root { --page-w: ${paper.w}mm; --page-h: ${paper.h}mm; } @page { size: ${paper.w}mm ${paper.h}mm; margin: 0; }`;
 		document.head.append(style);
 		return () => style.remove();
 	});
@@ -357,14 +407,17 @@
 					manualSize,
 					difficulty,
 					sudokuLevel,
+					killerLevel,
 					kakuroSize,
 					calcudokuSize,
 					calcudokuLevel,
+					shikakuSize,
 					mazeSize,
 					mazeLevel,
 					mathLevel,
 					puzzleCount,
 					perSheet,
+					margin,
 					booklet,
 					guideHorizontal,
 					guideVertical,
@@ -405,10 +458,10 @@
 </script>
 
 <svelte:head>
-	<title>Sopas de letras, crucigramas, sudokus, kakuros, calcudokus, laberintos y crucigramas matemáticos — generador para imprimir</title>
+	<title>Sopas de letras, crucigramas, sudokus, killer sudokus, kakuros, calcudokus, shikakus, laberintos y crucigramas matemáticos — generador para imprimir</title>
 	<meta
 		name="description"
-		content="Genera sopas de letras, crucigramas, sudokus, kakuros, calcudokus, laberintos y crucigramas matemáticos con tus propias palabras o con IA. Elige A3, A4, A5, A6, Carta, Media carta, 1/4 de carta vertical o Legal, crea hojas variadas e imprime con o sin soluciones."
+		content="Genera sopas de letras, crucigramas, sudokus, killer sudokus, kakuros, calcudokus, shikakus, laberintos y crucigramas matemáticos con tus propias palabras o con IA. Elige A3, A4, A5, A6, Carta, Media carta, 1/4 de carta vertical o Legal, crea hojas variadas e imprime con o sin soluciones."
 	/>
 </svelte:head>
 
@@ -422,9 +475,11 @@
 			bind:paperId
 			bind:difficulty
 			bind:sudokuLevel
+			bind:killerLevel
 			bind:kakuroSize
 			bind:calcudokuSize
 			bind:calcudokuLevel
+			bind:shikakuSize
 			bind:mazeSize
 			bind:mazeLevel
 			bind:mathLevel
@@ -432,6 +487,7 @@
 			bind:manualSize
 			bind:puzzleCount
 			bind:perSheet
+			bind:margin
 			bind:booklet
 			bind:guideHorizontal
 			bind:guideVertical
@@ -464,15 +520,18 @@
 			{withAnswers}
 			{puzzleTotal}
 			{sheetWidth}
+			{puzzleMargin}
 			{printable}
 			{booklet}
 			guideHorizontal={cutGuides && guideHorizontal}
 			guideVertical={cutGuides && guideVertical}
 			wordPuzzleCount={wordPageCount}
 			{sudokuLevelLabel}
+			{killerLevelLabel}
 			{kakuroSize}
 			{calcudokuSize}
 			{calcudokuLevelLabel}
+			{shikakuSize}
 			{mazeSize}
 			{mazeLevelLabel}
 			{mathLevelLabel}
