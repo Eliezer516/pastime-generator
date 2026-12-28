@@ -52,7 +52,7 @@
 	let mathLevel = $state('medio');
 	let puzzleCount = $state(1);
 	let perSheet = $state(1);
-	let margin = $state('auto');
+	let margin = $state(10);
 	let booklet = $state(false);
 	let guideHorizontal = $state(false);
 	let guideVertical = $state(false);
@@ -248,7 +248,7 @@
 	);
 	const sheetWidth = $derived(Math.round(Math.min(680, Math.max(320, paper.w * 3.2))));
 	const compactPaper = $derived(isCompactPaper(paper));
-	const puzzleMargin = $derived(margin === 'auto' ? null : Number(margin));
+	const puzzleMargin = $derived(margin);
 	const gridMax = $derived(
 		gridMaxFor({ mode, puzzles: sheetPuzzles ?? [], perSheet, paper, withHint, margin: puzzleMargin })
 	);
@@ -361,10 +361,10 @@
 					puzzleCount = Math.max(1, Math.round(saved.puzzleCount));
 				}
 				if (PER_SHEET_OPTIONS.includes(saved.perSheet)) perSheet = saved.perSheet;
-				if (typeof saved.margin === 'string') {
+				if (typeof saved.margin === 'string' || typeof saved.margin === 'number') {
 					const numeric = Number(saved.margin);
-					if (saved.margin === 'auto' || (Number.isFinite(numeric) && numeric >= 0 && numeric <= 40)) {
-						margin = saved.margin;
+					if (Number.isFinite(numeric) && numeric >= 0 && numeric <= 40) {
+						margin = Math.round(numeric);
 					}
 				}
 				if (typeof saved.booklet === 'boolean') booklet = saved.booklet;

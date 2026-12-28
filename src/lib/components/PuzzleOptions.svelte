@@ -40,7 +40,7 @@
 		manualSize = $bindable(15),
 		puzzleCount = $bindable(1),
 		perSheet = $bindable(1),
-		margin = $bindable('auto'),
+		margin = $bindable(10),
 		booklet = $bindable(false),
 		guideHorizontal = $bindable(false),
 		guideVertical = $bindable(false),
@@ -84,6 +84,15 @@
 	function applySize(value) {
 		manualSize = Math.min(24, Math.max(8, Math.round(Number(value) || effectiveSize)));
 		autoGrid = false;
+	}
+
+	function applyMargin(event) {
+		const input = event.currentTarget;
+		const numeric = Number(input.value);
+		if (input.value.trim() !== '' && Number.isFinite(numeric)) {
+			margin = Math.min(40, Math.max(0, Math.round(numeric)));
+		}
+		input.value = String(margin);
 	}
 </script>
 
@@ -236,13 +245,29 @@
 
 	<div class="field">
 		<label for="margin">Margen de cada puzle</label>
-		<select id="margin" bind:value={margin}>
-			<option value="auto">Automático</option>
-			<option value="5">5 mm</option>
-			<option value="10">10 mm</option>
-			<option value="15">15 mm</option>
-			<option value="20">20 mm</option>
-		</select>
+		<div class="margin-row">
+			<input
+				id="margin"
+				type="range"
+				min="0"
+				max="40"
+				step="1"
+				value={margin}
+				oninput={(event) => (margin = Number(event.currentTarget.value))}
+			/>
+			<span class="margin-unit">
+				<input
+					type="number"
+					min="0"
+					max="40"
+					step="1"
+					value={margin}
+					aria-label="Valor manual del margen en milímetros"
+					onchange={applyMargin}
+				/>
+				<span aria-hidden="true">mm</span>
+			</span>
+		</div>
 		<p class="hint">Espacio en blanco alrededor de cada puzle, también entre puzles.</p>
 	</div>
 
@@ -475,5 +500,32 @@
 		font-size: 13px;
 		font-weight: 500;
 		color: var(--ink-64);
+	}
+	.margin-row {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+	.margin-row input[type='range'] {
+		flex: 1;
+		min-width: 0;
+		height: 24px;
+		margin: 0;
+		accent-color: var(--ink);
+	}
+	.margin-unit {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 13px;
+		color: var(--ink-64);
+	}
+	.margin-row .margin-unit input[type='number'] {
+		width: 64px;
+		min-height: 34px;
+		padding: 4px 8px;
+		border-radius: 6px;
+		text-align: center;
+		font-variant-numeric: tabular-nums;
 	}
 </style>

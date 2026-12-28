@@ -22,7 +22,7 @@
 		manualSize = $bindable(),
 		puzzleCount = $bindable(),
 		perSheet = $bindable(1),
-		margin = $bindable('auto'),
+		margin = $bindable(10),
 		booklet = $bindable(false),
 		guideHorizontal = $bindable(false),
 		guideVertical = $bindable(false),

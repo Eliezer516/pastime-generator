@@ -436,6 +436,10 @@
 </dialog>
 
 <style>
+	.preview-wrap {
+		position: sticky;
+		top: 20px;
+	}
 	.preview-head {
 		display: flex;
 		align-items: flex-end;
